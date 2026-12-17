@@ -6,152 +6,313 @@
 <title>لعبة الألغاز والثقافة المرحة</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<meta name="theme-color" content="#1e1b4b">
+<meta name="theme-color" content="#fff6e5">
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';document.head.appendChild(s)"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js" onerror="var s=document.createElement('script');s.src='https://unpkg.com/qrcodejs@1.0.0/qrcode.min.js';document.head.appendChild(s)"></script>
 <style>
-/* هوية اللعبة موثقة في DESIGN.md: كحلي ليلي مرح مع مرجاني وذهبي،
-   مقياس مسافات واحد، حواف وظلال موحدة، أيقونات خطية لا إيموجي. */
+/* «كرنفال الألغاز الورقي» — هوية موثقة في DESIGN.md:
+   مسرح مسابقات من ورق مقصوص: كريمي وحبر كحلي وملصقات مائلة
+   بحدود سميكة وظلال صلبة مزاحة، نجوم انفجارية وكونفيتي مرسوم.
+   لا تدرجات ليلية ولا بطاقات زجاجية: كل عنصر قطعة ورق على المسرح. */
 :root{
---bg:#1e1b4b;--bg-deep:#131038;--gold:#fbbf24;--gold-2:#f59e0b;--gold-soft:#fde68a;--coral:#fb7185;
---ink:#ffffff;--ink-2:#e0e7ff;--on-gold:#1c1005;
---ok:#4ade80;--bad:#fca5a5;--team0:#2dd4bf;--team1:#fb923c;
+--paper:#fff6e5;--paper-2:#ffedcb;--ink:#17203a;--ink-2:#46506e;
+--coral:#ff5a5f;--sun:#ffc53d;--teal:#00796b;--teal-bright:#00b8a9;
+--pink:#ff8fab;--grape:#6c4cf1;--sky:#2d9cdb;--leaf:#2e933c;--tang:#f59e0b;
+--ok:#1d7a3a;--bad:#c62828;--team0:#00796b;--team1:#e65100;
 --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--s7:48px;
---r-s:10px;--r-m:14px;--r-l:20px;--r-xl:26px;
---sh-1:0 6px 16px rgba(0,0,0,.35);--sh-2:0 18px 40px rgba(0,0,0,.45);
---ease:cubic-bezier(.22,.8,.32,1)}
+--line:3px solid var(--ink);
+--sh-pop:7px 7px 0 var(--ink);--sh-pop-s:4px 4px 0 var(--ink);
+--ease:cubic-bezier(.34,1.56,.64,1)}
 *{box-sizing:border-box;font-family:'Segoe UI',Tahoma,Arial,sans-serif}
-body{margin:0;background:radial-gradient(900px 500px at 85% -5%,rgba(251,113,133,.35),transparent 60%),radial-gradient(900px 600px at 10% 0%,rgba(45,212,191,.28),transparent 60%),linear-gradient(180deg,#241f5e,var(--bg) 45%,var(--bg-deep)) fixed,var(--bg);color:var(--ink);min-height:100vh;transition:font-size .2s}
-body::before{content:'';position:fixed;inset:0;pointer-events:none;opacity:.05;background-image:repeating-linear-gradient(45deg,var(--gold) 0 1px,transparent 1px 26px),repeating-linear-gradient(-45deg,var(--gold) 0 1px,transparent 1px 26px)}
+body{margin:0;color:var(--ink);min-height:100vh;transition:font-size .2s;
+background:
+ radial-gradient(circle at 12% 18%,rgba(255,90,95,.20) 0 90px,transparent 91px),
+ radial-gradient(circle at 88% 12%,rgba(0,184,169,.20) 0 110px,transparent 111px),
+ radial-gradient(circle at 92% 82%,rgba(255,197,61,.30) 0 130px,transparent 131px),
+ radial-gradient(circle at 6% 88%,rgba(108,76,241,.16) 0 100px,transparent 101px),
+ radial-gradient(rgba(23,32,58,.10) 1.6px,transparent 1.7px) 0 0/22px 22px,
+ linear-gradient(180deg,var(--paper),var(--paper-2));
+background-attachment:fixed}
+/* شريط لمبات المسرح أعلى الشاشة */
+body::before{content:'';position:fixed;top:0;left:0;right:0;height:26px;z-index:40;pointer-events:none;
+background:
+ radial-gradient(circle at 13px 13px,var(--sun) 0 7px,var(--ink) 7.5px 9px,transparent 9.5px) 0 0/52px 26px repeat-x,
+ linear-gradient(180deg,var(--ink),var(--ink)) 0 0/100% 5px no-repeat;
+filter:drop-shadow(0 3px 0 rgba(23,32,58,.25))}
+/* كونفيتي ورقي ثابت في الزوايا */
+body::after{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.85;
+background:
+ conic-gradient(from 20deg at 4% 30%,var(--coral) 0 12deg,transparent 12deg 360deg),
+ conic-gradient(from 140deg at 96% 38%,var(--teal-bright) 0 12deg,transparent 12deg 360deg),
+ conic-gradient(from 260deg at 3% 66%,var(--grape) 0 12deg,transparent 12deg 360deg),
+ conic-gradient(from 60deg at 97% 72%,var(--pink) 0 12deg,transparent 12deg 360deg)}
 body.bigfont{font-size:125%}
-body.hc{background:#000}
-body.hc .card,body.hc .cell,body.hc .opt,body.hc .player{background:#000;border:2px solid #fff;color:#fff}
-body.hc .cat{background:#111;color:#ffe600;border:2px solid #ffe600}
+body.hc{background:#fff}
+body.hc .card,body.hc .cell,body.hc .opt,body.hc .player{background:#fff!important;border:3px solid #000;color:#000!important;box-shadow:none;transform:none}
+body.hc .cat{background:#000!important;color:#ffe600!important}
+.wrap{max-width:1220px;margin:auto;padding:calc(var(--s6) + 14px) var(--s4) var(--s5);position:relative;z-index:1}
 .ic{width:1.15em;height:1.15em;flex:none;vertical-align:-.18em}
 .ic.lg{width:1.9em;height:1.9em;vertical-align:-.32em}
 .ic.ok{color:var(--ok)}.ic.bad{color:var(--bad)}
-.dot{display:inline-block;width:.62em;height:.62em;border-radius:50%;vertical-align:.02em;margin-inline-end:var(--s1)}
+.dot{display:inline-block;width:.62em;height:.62em;border-radius:50%;border:2px solid var(--ink);vertical-align:.02em;margin-inline-end:var(--s1)}
 .dot.t0{background:var(--team0)}.dot.t1{background:var(--team1)}
-.dot.ok{background:var(--ok)}.dot.warn{background:var(--gold)}.dot.weak{background:var(--team1)}.dot.off{background:#f87171}
-.medal{display:inline-flex;align-items:center;justify-content:center;width:1.5em;height:1.5em;border-radius:50%;font-weight:900;font-size:.78em;color:var(--on-gold);vertical-align:-.28em;margin-inline-end:var(--s1)}
-.medal.m1{background:linear-gradient(160deg,#fde68a,#f59e0b)}.medal.m2{background:linear-gradient(160deg,#f3f4f6,#9ca3af)}.medal.m3{background:linear-gradient(160deg,#fdba74,#c2703d)}
-@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-@keyframes pop{0%{transform:scale(.85)}60%{transform:scale(1.08)}100%{transform:scale(1)}}
-@keyframes glowPulse{0%,100%{box-shadow:0 0 0 0 rgba(251,191,36,.55)}50%{box-shadow:0 0 26px 6px rgba(251,191,36,.55)}}
+.dot.ok{background:#35c759}.dot.warn{background:var(--sun)}.dot.weak{background:var(--tang)}.dot.off{background:var(--coral)}
+.medal{display:inline-flex;align-items:center;justify-content:center;width:1.6em;height:1.6em;font-weight:900;font-size:.8em;color:var(--ink);vertical-align:-.3em;margin-inline-end:var(--s1);
+clip-path:polygon(50% 0,62% 12%,78% 6%,82% 22%,98% 24%,94% 40%,100% 50%,94% 60%,98% 76%,82% 78%,78% 94%,62% 88%,50% 100%,38% 88%,22% 94%,18% 78%,2% 76%,6% 60%,0 50%,6% 40%,2% 24%,18% 22%,22% 6%,38% 12%)}
+.medal.m1{background:var(--sun)}.medal.m2{background:#d7dde8}.medal.m3{background:#f0a35e}
+@keyframes pop{0%{transform:scale(.82) rotate(-3deg)}60%{transform:scale(1.07) rotate(1.5deg)}100%{transform:scale(1) rotate(0)}}
 @keyframes confettiFall{to{transform:translateY(105vh) rotate(720deg)}}
 @keyframes floatUp{to{transform:translateY(-62vh) rotate(14deg);opacity:0}}
-/* لا أنيميشن ظهور على كل إعادة رسم: كان يسبب وميض الشاشة (تولع وتطفي)
-   خصوصاً مع نبضات النرد. الحركة على العناصر نفسها فقط. */
-@keyframes diceShake{0%,100%{transform:rotate(-7deg) translateY(0)}25%{transform:rotate(6deg) translateY(-7px)}50%{transform:rotate(-4deg) translateY(2px)}75%{transform:rotate(7deg) translateY(-5px)}}
-.draw .dicewrap{display:inline-block;animation:diceShake .55s var(--ease) infinite;will-change:transform}
-#drawName{display:inline-block;min-height:1.2em;transition:opacity .12s var(--ease),transform .12s var(--ease)}
-#drawName.tick{opacity:.55;transform:scale(.96)}
-.confetti{position:fixed;top:-4vh;width:12px;height:18px;z-index:60;pointer-events:none;border-radius:3px;animation:confettiFall linear forwards}
-.progress{height:14px;background:rgba(255,255,255,.15);border-radius:99px;overflow:hidden;max-width:1000px;margin:var(--s3) auto}
-.progress>div{height:100%;background:linear-gradient(90deg,var(--gold-2),var(--gold));border-radius:99px;transition:width .6s var(--ease)}
+@keyframes diceShake{0%,100%{transform:rotate(-9deg) translateY(0)}25%{transform:rotate(8deg) translateY(-10px)}50%{transform:rotate(-5deg) translateY(2px)}75%{transform:rotate(9deg) translateY(-6px)}}
+@keyframes wiggle{0%,100%{transform:rotate(-1.6deg)}50%{transform:rotate(1.6deg)}}
+@keyframes bulbGlow{0%,100%{filter:brightness(1)}50%{filter:brightness(1.25)}}
+.draw .dicewrap{display:inline-block;animation:diceShake .55s var(--ease) infinite;will-change:transform;
+background:var(--sun);border:var(--line);border-radius:26px;box-shadow:var(--sh-pop);padding:var(--s4);color:var(--ink)}
+#drawName{display:inline-block;min-height:1.2em;transition:opacity .12s,transform .12s}
+#drawName.tick{opacity:.5;transform:scale(.94) rotate(-2deg)}
+.confetti{position:fixed;top:-4vh;width:12px;height:18px;z-index:60;pointer-events:none;border:2px solid rgba(23,32,58,.35);animation:confettiFall linear forwards}
+.progress{height:20px;background:#fff;border:var(--line);border-radius:99px;overflow:hidden;max-width:1000px;margin:var(--s3) auto;box-shadow:var(--sh-pop-s)}
+.progress>div{height:100%;border-radius:99px;transition:width .6s var(--ease);
+background:repeating-linear-gradient(-45deg,var(--coral) 0 16px,var(--sun) 16px 32px,var(--teal-bright) 32px 48px)}
 .rank{display:flex;flex-wrap:wrap;gap:var(--s2);justify-content:center;margin:var(--s2)}
-.rank span{background:rgba(0,0,0,.4);border:1px solid rgba(251,191,36,.5);border-radius:99px;padding:6px 14px;font-weight:700;transition:all .4s var(--ease)}
-.cat.c0{background-color:#9d174d}.cat.c1{background-color:#0f766e}
-.cat.c2{background-color:#166534}.cat.c3{background-color:#b45309}
-.cat.c4{background-color:#6d28d9}
-.cell.goldcell{animation:glowPulse 1.2s infinite;border-color:var(--gold);background:linear-gradient(160deg,#b45309,var(--gold-2));color:#fff7d6}
+.rank span{background:#fff;border:var(--line);border-radius:99px;padding:6px 16px;font-weight:800;box-shadow:var(--sh-pop-s);transition:all .4s var(--ease)}
+.rank span:nth-child(odd){transform:rotate(-1.2deg)}.rank span:nth-child(even){transform:rotate(1.2deg)}
 .controls{display:flex;flex-wrap:wrap;gap:var(--s2);justify-content:center;margin:var(--s3)}
-.wrap{max-width:1200px;margin:auto;padding:var(--s4)}
-h1{display:flex;align-items:center;justify-content:center;gap:var(--s3);text-align:center;color:var(--gold);margin:var(--s2) 0;font-size:clamp(28px,5vw,52px)}
-h1 .ic{width:1.05em;height:1.05em}
-.sub{text-align:center;color:var(--ink-2);margin-bottom:var(--s4);line-height:1.8}
-.card{background:linear-gradient(165deg,rgba(67,56,202,.55),rgba(30,27,75,.92));border:1px solid rgba(251,191,36,.55);border-radius:var(--r-l);padding:var(--s5);margin:var(--s4) auto;max-width:760px;text-align:center;box-shadow:var(--sh-2)}
-button{display:inline-flex;align-items:center;justify-content:center;gap:var(--s2);touch-action:manipulation;-webkit-tap-highlight-color:transparent;background:linear-gradient(180deg,var(--gold),var(--gold-2));box-shadow:var(--sh-1);color:var(--on-gold);border:0;border-radius:var(--r-m);padding:14px var(--s5);min-height:52px;font-size:20px;font-weight:700;cursor:pointer;margin:6px;transition:transform .15s var(--ease),background .15s var(--ease),box-shadow .15s var(--ease)}
-button:hover{background:var(--gold);transform:translateY(-1px)}
-button:active{transform:scale(.97)}
+/* العنوان: ملصق مائل بطبقات ظل ورقية */
+h1{display:flex;align-items:center;justify-content:center;gap:var(--s3);text-align:center;
+margin:var(--s3) auto var(--s4);font-size:clamp(30px,5.6vw,58px);font-weight:900;line-height:1.25;
+background:var(--sun);color:var(--ink);border:4px solid var(--ink);border-radius:22px 6px 22px 6px;
+padding:var(--s3) var(--s5);width:fit-content;max-width:96%;transform:rotate(-1.4deg);
+box-shadow:9px 9px 0 var(--coral),18px 18px 0 rgba(23,32,58,.9)}
+h1 .ic{width:1.05em;height:1.05em;background:#fff;border:3px solid var(--ink);border-radius:10px;padding:3px;transform:rotate(5deg)}
+.sub{text-align:center;color:var(--ink);font-weight:700;margin:0 auto var(--s5);line-height:1.9;max-width:980px;
+background:rgba(255,255,255,.75);border:2px dashed var(--ink);border-radius:16px;padding:var(--s2) var(--s4)}
+/* البطاقات: ورق أبيض بشريط لاصق */
+.card{position:relative;background:#fff;border:var(--line);border-radius:8px 26px 8px 26px;
+padding:var(--s5);margin:var(--s5) auto;max-width:780px;text-align:center;box-shadow:var(--sh-pop);transform:rotate(-.5deg)}
+.card:nth-of-type(even){transform:rotate(.6deg);border-radius:26px 8px 26px 8px;box-shadow:-7px 7px 0 var(--ink)}
+.card::before{content:'';position:absolute;top:-15px;inset-inline-start:50%;transform:translateX(50%) rotate(-3deg);
+width:130px;height:28px;background:rgba(255,197,61,.85);border:2px dashed rgba(23,32,58,.45);border-radius:3px}
+.card h2{margin-top:var(--s2);font-size:clamp(24px,3.6vw,34px);font-weight:900}
+button{display:inline-flex;align-items:center;justify-content:center;gap:var(--s2);touch-action:manipulation;
+-webkit-tap-highlight-color:transparent;background:var(--coral);color:#fff;border:var(--line);
+border-radius:99px;padding:14px var(--s5);min-height:56px;font-size:21px;font-weight:900;cursor:pointer;margin:6px;
+box-shadow:var(--sh-pop-s);transition:transform .15s var(--ease),box-shadow .15s var(--ease)}
+button:hover{transform:translate(-2px,-2px) rotate(-.6deg);box-shadow:6px 6px 0 var(--ink)}
+button:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
 button:disabled{opacity:.45;cursor:default;transform:none}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold-soft);outline-offset:2px}
-button.ghost{background:transparent;color:var(--gold);border:2px solid var(--gold-2);box-shadow:none}
-button.ghost:hover{background:rgba(251,191,36,.12)}
-input,select{font-size:20px;padding:var(--s3);border-radius:var(--r-s);border:0;margin:6px;text-align:center}
-.code{font-size:clamp(48px,10vw,96px);letter-spacing:14px;color:var(--gold);font-weight:800;direction:ltr}
-#qr{background:#fff;padding:var(--s3);border-radius:var(--r-m);display:inline-block}
-.players{display:flex;flex-wrap:wrap;gap:var(--s3);justify-content:center;margin:var(--s3)}
-.player{background:rgba(255,255,255,.14);border-radius:var(--r-m);padding:var(--s3) var(--s4);font-size:clamp(19px,2.6vw,27px);font-weight:700;border:2px solid transparent;transition:transform .2s var(--ease),background .2s var(--ease)}
-.player.t0{border-color:var(--team0)}.player.t1{border-color:var(--team1)}.player.offline{opacity:.45}
-.teams{display:flex;gap:var(--s3);justify-content:center;flex-wrap:wrap;margin:var(--s3)}
-.team{font-size:clamp(20px,3vw,30px);font-weight:800;border-radius:var(--r-m);padding:var(--s3) var(--s5);background:rgba(0,0,0,.35)}
-.team.t0{outline:3px solid var(--team0)}.team.t1{outline:3px solid var(--team1)}
-.turnbanner{display:flex;align-items:center;justify-content:center;gap:var(--s2);text-align:center;font-size:clamp(26px,4.5vw,46px);font-weight:800;color:var(--gold-soft);background:rgba(0,0,0,.45);border:2px solid var(--gold-2);border-radius:var(--r-l);padding:var(--s3);margin:var(--s3) auto;max-width:1000px}
-.player.turn{outline:4px solid var(--gold);background:rgba(251,191,36,.4);transform:scale(1.06)}
-.board{display:grid;grid-template-columns:repeat(5,1fr);gap:var(--s3);margin:var(--s4) 0}
-.cat{border-radius:var(--r-m);padding:14px 6px;text-align:center;font-weight:800;font-size:clamp(15px,2.4vw,26px);color:var(--gold-soft);background-size:cover;background-position:center;text-shadow:0 2px 8px #000}
-.cell{background:linear-gradient(165deg,#4338ca,#312e81);box-shadow:var(--sh-1);transition:transform .15s var(--ease),background .15s var(--ease);border-radius:var(--r-m);padding:clamp(14px,3vw,30px) var(--s1);text-align:center;font-size:clamp(20px,3.4vw,38px);font-weight:800;cursor:pointer;border:2px solid rgba(251,191,36,.35)}
-.cell:hover{background:linear-gradient(165deg,#6366f1,#4338ca);transform:translateY(-3px)}.cell:active{transform:scale(.97)}.cell.used{opacity:.18;cursor:default}.cell.golden{border-color:var(--gold)}
-.q{font-size:clamp(26px,4.5vw,48px);font-weight:800;text-align:center;margin:var(--s5) auto;line-height:1.5;max-width:1000px;padding:var(--s5) var(--s4);border-radius:var(--r-l);border:2px solid rgba(245,158,11,.65);background:linear-gradient(165deg,rgba(76,29,149,.75),rgba(30,27,75,.95));text-shadow:0 2px 10px #000}
-.opts{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:1000px;margin:auto}
-.opt{min-height:76px;background:linear-gradient(165deg,#3730a3,var(--bg));box-shadow:var(--sh-1);transition:transform .15s var(--ease),background .15s var(--ease);border:3px solid rgba(255,255,255,.25);border-radius:var(--r-l);padding:var(--s4);font-size:clamp(19px,3vw,30px);font-weight:700;cursor:pointer;text-align:center;color:var(--ink)}
-.opt:hover{background:linear-gradient(165deg,#4f46e5,#3730a3);transform:translateY(-2px)}.opt:active{transform:scale(.98)}.opt.correct{background:#16a34a;border-color:#bbf7d0}.opt.wrong{background:#b91c1c}.opt.hidden{opacity:.15;pointer-events:none}
-.timer{display:flex;align-items:center;justify-content:center;gap:var(--s2);font-size:clamp(34px,6vw,64px);font-weight:800;text-align:center;color:var(--gold)}
-.roundclock{display:flex;align-items:center;justify-content:center;gap:var(--s2);text-align:center;font-size:clamp(20px,3.4vw,32px);font-weight:900;color:var(--gold-soft);background:rgba(0,0,0,.45);border:2px solid rgba(245,158,11,.7);border-radius:var(--r-m);padding:var(--s2) var(--s4);margin:var(--s3) auto;max-width:640px}
-.roundclock.warn{color:#fff;background:linear-gradient(90deg,#b91c1c,#ea580c);animation:pop .5s var(--ease)}
-.winner{max-width:1000px;margin:var(--s4) auto;padding:var(--s6) var(--s4);border-radius:var(--r-xl);border:3px solid var(--gold-2);text-align:center;background:radial-gradient(700px 380px at 50% 0%,rgba(251,191,36,.35),transparent 65%),linear-gradient(165deg,rgba(109,40,217,.65),rgba(30,27,75,.96));box-shadow:var(--sh-2);animation:pop .6s var(--ease)}
-.winner .crown{font-size:clamp(54px,10vw,96px);color:var(--gold);display:flex;justify-content:center;gap:var(--s4)}
-.winner .wname{font-size:clamp(40px,8vw,84px);font-weight:900;color:var(--gold-soft);text-shadow:0 3px 16px #000;line-height:1.3}
-.winner .wscore{font-size:clamp(24px,4.5vw,42px);font-weight:800}
-.celebrate{font-size:clamp(26px,5vw,48px);font-weight:900;color:#fff;background:rgba(76,29,149,.8);border:2px solid rgba(251,191,36,.8);border-radius:var(--r-l);padding:var(--s4) var(--s3);margin:var(--s4) auto;max-width:900px;line-height:1.7;text-shadow:0 2px 10px #000}
-.src{max-width:900px;margin:var(--s4) auto;background:rgba(251,191,36,.14);border:1px solid var(--gold-2);border-radius:var(--r-m);padding:var(--s4);font-size:clamp(17px,2.4vw,24px);line-height:1.7;text-align:center}
-.draw{font-size:clamp(36px,8vw,80px);font-weight:800;text-align:center;color:var(--gold);margin:var(--s7) 0;contain:layout style}
-.podium{text-align:center;font-size:clamp(22px,4vw,38px);line-height:1.9;max-width:900px;margin:var(--s4) auto;padding:var(--s5) var(--s4);border-radius:var(--r-l);border:2px solid rgba(245,158,11,.65);background:linear-gradient(165deg,rgba(67,56,202,.6),rgba(30,27,75,.95));text-shadow:0 2px 10px #000}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid var(--sky);outline-offset:2px}
+button.ghost{background:#fff;color:var(--ink)}
+button.ghost:hover{background:var(--paper-2)}
 .top{display:flex;justify-content:center;align-items:center;gap:var(--s2);flex-wrap:wrap}
-.small{font-size:15px;color:var(--ink-2);line-height:1.7}
+.top button{min-height:46px;font-size:17px;padding:9px 18px}
+.top button:nth-child(1){background:var(--pink);color:var(--ink);transform:rotate(-1.4deg)}
+.top button:nth-child(2){background:var(--sky);color:var(--ink);transform:rotate(1.2deg)}
+.top button:nth-child(3){background:var(--teal-bright);color:var(--ink);transform:rotate(-1deg)}
+.top button:nth-child(4){background:var(--sun);color:var(--ink);transform:rotate(1.4deg)}
+.top button:nth-child(5){background:#c9b8ff;color:var(--ink);transform:rotate(-1.2deg)}
+.top button:nth-child(6){background:#fff;transform:rotate(1deg)}
+.top button:hover{transform:translate(-2px,-2px) rotate(0)}
+input,select{font-size:21px;font-weight:700;color:var(--ink);background:var(--paper);padding:var(--s3);
+border-radius:14px;border:var(--line);margin:6px;text-align:center;box-shadow:inset 3px 3px 0 rgba(23,32,58,.12)}
+.code{font-size:clamp(52px,10vw,100px);letter-spacing:14px;color:var(--ink);font-weight:900;direction:ltr;
+background:var(--sun);border:4px solid var(--ink);border-radius:20px;display:inline-block;padding:0 var(--s5);
+transform:rotate(-1.6deg);box-shadow:var(--sh-pop);margin:var(--s3) 0}
+#qr{background:#fff;padding:var(--s3);border:var(--line);border-radius:16px;display:inline-block;box-shadow:var(--sh-pop-s);transform:rotate(1.4deg)}
+/* اللاعبون: لوحات متسابقين على المسرح */
+.players{display:flex;flex-wrap:wrap;gap:var(--s3);justify-content:center;margin:var(--s4) var(--s2)}
+.player{background:#fff;border:var(--line);border-radius:6px 20px 6px 20px;padding:var(--s3) var(--s4);
+font-size:clamp(19px,2.6vw,27px);font-weight:900;box-shadow:var(--sh-pop-s);
+transition:transform .25s var(--ease),background .25s var(--ease)}
+.player:nth-child(odd){transform:rotate(-1.6deg)}.player:nth-child(even){transform:rotate(1.6deg)}
+.player.t0{border-color:var(--team0)}.player.t1{border-color:var(--team1)}.player.offline{opacity:.45}
+.player.turn{background:var(--sun);transform:scale(1.12) rotate(-2deg);box-shadow:8px 8px 0 var(--coral),13px 13px 0 var(--ink);animation:wiggle .7s ease-in-out infinite}
+.teams{display:flex;gap:var(--s3);justify-content:center;flex-wrap:wrap;margin:var(--s3)}
+.team{font-size:clamp(20px,3vw,30px);font-weight:900;border:var(--line);border-radius:99px;padding:var(--s2) var(--s5);box-shadow:var(--sh-pop-s)}
+.team.t0{background:#b2dfdb;transform:rotate(-1.2deg)}.team.t1{background:#ffe0b2;transform:rotate(1.2deg)}
+.turnbanner{display:flex;align-items:center;justify-content:center;gap:var(--s2);text-align:center;
+font-size:clamp(26px,4.5vw,46px);font-weight:900;color:#fff;background:var(--grape);
+border:4px solid var(--ink);border-radius:8px 30px 8px 30px;padding:var(--s3) var(--s4);
+margin:var(--s4) auto;max-width:1020px;transform:rotate(-.8deg);box-shadow:8px 8px 0 var(--ink)}
+/* اللوحة: أكشاك كرنفال وتذاكر مثقبة */
+.board{display:grid;grid-template-columns:repeat(5,1fr);gap:var(--s3);margin:var(--s4) 0}
+.cat{position:relative;padding:16px 6px;text-align:center;font-weight:900;
+font-size:clamp(15px,2.4vw,26px);color:#fff;border:var(--line);box-shadow:var(--sh-pop-s);line-height:1.35}
+.cat.c0{background:var(--coral);border-radius:99px;transform:rotate(-1.6deg)}
+.cat.c1{background:var(--teal);border-radius:6px;transform:rotate(1.3deg);
+clip-path:polygon(0 0,100% 0,100% 100%,0 100%,0 72%,4% 62%,0 52%,0 28%,4% 18%,0 8%)}
+.cat.c2{background:var(--leaf);border-radius:58% 42% 55% 45%/48% 55% 45% 52%;transform:rotate(-1deg)}
+.cat.c3{background:var(--tang);color:var(--ink);transform:rotate(1.6deg) skewX(-6deg);border-radius:6px}
+.cat.c4{background:var(--grape);border-radius:28px 28px 6px 6px;transform:rotate(-1.3deg)}
+.cell{position:relative;background:#fff;color:var(--ink);border:var(--line);border-radius:10px;
+padding:clamp(16px,3vw,32px) var(--s1);text-align:center;font-size:clamp(21px,3.4vw,38px);font-weight:900;
+cursor:pointer;box-shadow:var(--sh-pop-s);transition:transform .18s var(--ease),box-shadow .18s var(--ease)}
+.cell::before{content:'';position:absolute;top:0;left:0;right:0;height:12px;border-bottom:3px dashed rgba(23,32,58,.5);border-radius:10px 10px 0 0}
+.cell.c0::before{background:var(--coral)}.cell.c1::before{background:var(--teal-bright)}
+.cell.c2::before{background:var(--leaf)}.cell.c3::before{background:var(--sun)}.cell.c4::before{background:var(--grape)}
+.cell:nth-child(odd){transform:rotate(-1.1deg)}.cell:nth-child(even){transform:rotate(1.1deg)}
+.cell:hover{transform:translate(-3px,-5px) rotate(0) scale(1.05);box-shadow:8px 10px 0 var(--ink)}
+.cell:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.cell.used{opacity:.22;cursor:default;transform:rotate(0);box-shadow:none}
+.cell.goldcell{background:var(--sun);animation:wiggle .6s ease-in-out infinite;box-shadow:6px 6px 0 var(--coral),10px 10px 0 var(--ink)}
+/* السؤال: فقاعة كلام عملاقة تحت كشاف المسرح */
+.q{position:relative;font-size:clamp(27px,4.6vw,50px);font-weight:900;text-align:center;
+margin:var(--s6) auto var(--s5);line-height:1.55;max-width:1020px;padding:var(--s6) var(--s5);
+background:#fff;color:var(--ink);border:4px solid var(--ink);border-radius:34px;
+box-shadow:10px 10px 0 var(--ink);transform:rotate(-.6deg)}
+.q::after{content:'';position:absolute;bottom:-26px;inset-inline-start:18%;width:38px;height:38px;background:#fff;
+border-inline-end:4px solid var(--ink);border-bottom:4px solid var(--ink);transform:rotate(45deg) skew(12deg,12deg)}
+.q::before{content:'؟';position:absolute;top:-34px;inset-inline-end:26px;width:68px;height:68px;
+display:flex;align-items:center;justify-content:center;font-size:42px;font-weight:900;color:var(--ink);
+background:var(--sun);border:var(--line);transform:rotate(8deg);
+clip-path:polygon(50% 0,62% 12%,78% 6%,82% 22%,98% 24%,94% 40%,100% 50%,94% 60%,98% 76%,82% 78%,78% 94%,62% 88%,50% 100%,38% 88%,22% 94%,18% 78%,2% 76%,6% 60%,0 50%,6% 40%,2% 24%,18% 22%,22% 6%,38% 12%)}
+.q.qc0{box-shadow:10px 10px 0 var(--coral),16px 16px 0 var(--ink)}
+.q.qc1{box-shadow:10px 10px 0 var(--teal-bright),16px 16px 0 var(--ink)}
+.q.qc2{box-shadow:10px 10px 0 var(--leaf),16px 16px 0 var(--ink)}
+.q.qc3{box-shadow:10px 10px 0 var(--sun),16px 16px 0 var(--ink)}
+.q.qc4{box-shadow:10px 10px 0 var(--grape),16px 16px 0 var(--ink)}
+/* الخيارات: مجاديف إجابة ملونة بحروف */
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:var(--s4);max-width:1020px;margin:auto;padding-top:var(--s3)}
+.opt{position:relative;min-height:84px;border:var(--line);border-radius:8px 26px 8px 26px;
+padding:var(--s4) var(--s4) var(--s4) 74px;font-size:clamp(20px,3vw,31px);font-weight:900;cursor:pointer;
+text-align:center;color:var(--ink);box-shadow:var(--sh-pop);transition:transform .18s var(--ease),box-shadow .18s var(--ease)}
+.opt::before{position:absolute;inset-inline-start:14px;top:50%;transform:translateY(-50%) rotate(-6deg);
+width:46px;height:46px;display:flex;align-items:center;justify-content:center;background:#fff;color:var(--ink);
+border:var(--line);border-radius:50%;font-size:24px;font-weight:900}
+.opts .opt:nth-child(1){background:#ffd6d8;transform:rotate(-1.3deg)}.opts .opt:nth-child(1)::before{content:'أ'}
+.opts .opt:nth-child(2){background:#c8f2ec;transform:rotate(1.3deg);border-radius:26px 8px 26px 8px}.opts .opt:nth-child(2)::before{content:'ب'}
+.opts .opt:nth-child(3){background:#fff0c2;transform:rotate(1.1deg);border-radius:26px 8px 26px 8px}.opts .opt:nth-child(3)::before{content:'ج'}
+.opts .opt:nth-child(4){background:#e2d9ff;transform:rotate(-1.1deg)}.opts .opt:nth-child(4)::before{content:'د'}
+.opt:hover{transform:translate(-3px,-4px) rotate(0) scale(1.02);box-shadow:10px 10px 0 var(--ink)}
+.opt:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+.opt.correct{background:#35c759!important;color:#fff;transform:scale(1.05) rotate(-1deg);box-shadow:8px 8px 0 var(--ink)}
+.opt.wrong{background:var(--bad)!important;color:#fff;transform:rotate(1.6deg)}
+.opt.hidden{opacity:.15;pointer-events:none}
+.timer{display:flex;align-items:center;justify-content:center;gap:var(--s2);width:fit-content;margin:auto;
+font-size:clamp(34px,6vw,62px);font-weight:900;text-align:center;color:var(--ink);background:#fff;
+border:4px solid var(--ink);border-radius:99px;padding:2px var(--s5);box-shadow:var(--sh-pop);transform:rotate(1.2deg)}
+.roundclock{display:flex;align-items:center;justify-content:center;gap:var(--s2);text-align:center;
+font-size:clamp(20px,3.4vw,32px);font-weight:900;color:var(--ink);background:#fff;border:var(--line);
+border-radius:99px;padding:var(--s2) var(--s5);margin:var(--s3) auto;max-width:680px;box-shadow:var(--sh-pop-s);transform:rotate(-.8deg)}
+.roundclock.warn{color:#fff;background:var(--bad);animation:pop .5s var(--ease)}
+/* الفائز: ستارة مسرح ونجمة انفجارية */
+.winner{position:relative;overflow:hidden;max-width:1020px;margin:var(--s4) auto;padding:var(--s7) var(--s4);
+border:4px solid var(--ink);border-radius:14px;text-align:center;box-shadow:12px 12px 0 var(--ink);
+background:
+ linear-gradient(90deg,#b71c2e 0 54px,transparent 54px calc(100% - 54px),#b71c2e calc(100% - 54px)),
+ repeating-linear-gradient(90deg,rgba(0,0,0,.18) 0 8px,transparent 8px 18px),
+ radial-gradient(circle at 50% 30%,#fff8dc,var(--sun) 58%,#ffb703);
+animation:pop .6s var(--ease)}
+.winner .crown{font-size:clamp(54px,10vw,96px);color:var(--ink);display:flex;justify-content:center;gap:var(--s4)}
+.winner .wname{display:inline-block;font-size:clamp(40px,8vw,84px);font-weight:900;color:var(--ink);line-height:1.3;
+background:#fff;border:4px solid var(--ink);border-radius:20px;padding:0 var(--s5);transform:rotate(-1.6deg);box-shadow:var(--sh-pop)}
+.winner .wscore{font-size:clamp(24px,4.5vw,42px);font-weight:900;margin-top:var(--s3)}
+.celebrate{font-size:clamp(26px,5vw,48px);font-weight:900;color:#fff;background:var(--coral);
+border:var(--line);border-radius:8px 28px 8px 28px;padding:var(--s4) var(--s3);margin:var(--s4) auto;
+max-width:900px;line-height:1.7;transform:rotate(1deg);box-shadow:var(--sh-pop)}
+.src{max-width:920px;margin:var(--s4) auto;background:#fff;border:var(--line);border-radius:20px 6px 20px 6px;
+padding:var(--s4);font-size:clamp(17px,2.4vw,24px);line-height:1.75;text-align:center;box-shadow:var(--sh-pop-s);transform:rotate(.5deg)}
+.draw{font-size:clamp(36px,8vw,80px);font-weight:900;text-align:center;color:var(--ink);margin:var(--s7) 0;contain:layout style}
+.draw #drawName{background:#fff;border:4px solid var(--ink);border-radius:18px;padding:0 var(--s5);
+box-shadow:8px 8px 0 var(--coral),13px 13px 0 var(--ink);transform:rotate(-1.4deg)}
+.podium{text-align:center;font-size:clamp(22px,4vw,38px);font-weight:800;line-height:1.9;max-width:920px;
+margin:var(--s4) auto;padding:var(--s5) var(--s4);border:var(--line);border-radius:26px 8px 26px 8px;
+background:#fff;box-shadow:var(--sh-pop);transform:rotate(-.5deg)}
+.small{font-size:15.5px;color:var(--ink-2);line-height:1.75;font-weight:600}
 .reactbar{display:flex;gap:var(--s2);justify-content:center;flex-wrap:wrap;margin:var(--s3)}
-.reactbar button{font-size:30px;padding:var(--s2) var(--s4);border-radius:99px}
+.reactbar button{font-size:30px;padding:var(--s2) var(--s4);border-radius:99px;background:#fff}
 .floatemoji{position:fixed;bottom:6vh;z-index:70;font-size:54px;pointer-events:none;animation:floatUp 2.6s ease-out forwards}
-.alertbanner{display:flex;align-items:center;justify-content:center;gap:var(--s2);text-align:center;font-size:clamp(26px,5vw,48px);font-weight:900;color:#fff;background:linear-gradient(90deg,#b91c1c,#ea580c);border:3px solid var(--gold-soft);border-radius:var(--r-l);padding:var(--s4);margin:var(--s3) auto;max-width:1000px;animation:pop .45s var(--ease)}
-.commentary{text-align:center;font-size:clamp(21px,3.4vw,34px);font-weight:800;color:var(--gold-soft);margin:var(--s3)}
+.alertbanner{display:flex;align-items:center;justify-content:center;gap:var(--s2);text-align:center;
+font-size:clamp(26px,5vw,48px);font-weight:900;color:#fff;background:var(--bad);border:4px solid var(--ink);
+border-radius:12px;padding:var(--s4);margin:var(--s3) auto;max-width:1020px;transform:rotate(-1deg);
+box-shadow:var(--sh-pop);animation:pop .45s var(--ease)}
+.commentary{text-align:center;font-size:clamp(21px,3.4vw,34px);font-weight:900;color:var(--ink);
+background:var(--pink);border:var(--line);border-radius:99px;padding:var(--s2) var(--s5);
+width:fit-content;max-width:94%;margin:var(--s3) auto;transform:rotate(-1.2deg);box-shadow:var(--sh-pop-s)}
 .achgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--s3);margin:var(--s4) 0}
-.ach{background:linear-gradient(165deg,rgba(251,191,36,.28),rgba(109,40,217,.5));border:2px solid var(--gold-2);border-radius:var(--r-l);padding:var(--s4);font-size:19px;line-height:1.6}
-.ach .ic{width:1.6em;height:1.6em;color:var(--gold)}
-.ach b{display:block;font-size:24px;color:var(--gold-soft)}
-
-/* تنويع تصميمي مرح: لكل فئة لون ونقشة وشكل، والشاشات تختلف بروحها */
-.cat{position:relative;overflow:hidden}
-.cat.c0{border-radius:26px 8px 26px 8px;background-image:radial-gradient(rgba(255,255,255,.28) 2.5px,transparent 3px);background-size:18px 18px}
-.cat.c1{border-radius:8px 26px 8px 26px;background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.16) 0 6px,transparent 6px 14px)}
-.cat.c2{border-radius:99px;background-image:radial-gradient(circle at 50% 120%,rgba(255,255,255,.3),transparent 60%)}
-.cat.c3{border-radius:8px;background-image:repeating-linear-gradient(-45deg,rgba(255,255,255,.15) 0 5px,transparent 5px 12px)}
-.cat.c4{border-radius:20px 20px 6px 6px;background-image:radial-gradient(rgba(255,255,255,.22) 1.8px,transparent 2.4px);background-size:13px 13px}
-.cell.c0{background:linear-gradient(160deg,#be185d,#831843)}
-.cell.c1{background:linear-gradient(160deg,#0d9488,#134e4a)}
-.cell.c2{background:linear-gradient(160deg,#16a34a,#14532d)}
-.cell.c3{background:linear-gradient(160deg,#d97706,#92400e)}
-.cell.c4{background:linear-gradient(160deg,#7c3aed,#4c1d95)}
-.cell:hover{filter:brightness(1.18)}
-.cell{border-color:rgba(255,255,255,.4)}
-.q{position:relative}
-.q.qc0{border-color:#f472b6;background:linear-gradient(160deg,rgba(157,23,77,.8),rgba(30,27,75,.96))}
-.q.qc1{border-color:#2dd4bf;background:linear-gradient(160deg,rgba(15,118,110,.8),rgba(30,27,75,.96))}
-.q.qc2{border-color:#4ade80;background:linear-gradient(160deg,rgba(22,101,52,.8),rgba(30,27,75,.96))}
-.q.qc3{border-color:#fbbf24;background:linear-gradient(160deg,rgba(180,83,9,.8),rgba(30,27,75,.96))}
-.q.qc4{border-color:#a78bfa;background:linear-gradient(160deg,rgba(109,40,217,.8),rgba(30,27,75,.96))}
-.opts .opt:nth-child(1){border-radius:24px 8px 24px 8px}
-.opts .opt:nth-child(2){border-radius:8px 24px 8px 24px}
-.opts .opt:nth-child(3){border-radius:8px 24px 8px 24px}
-.opts .opt:nth-child(4){border-radius:24px 8px 24px 8px}
-.turnbanner{background:linear-gradient(90deg,rgba(190,24,93,.85),rgba(109,40,217,.85));border-color:#f9a8d4;color:#fff}
-.player:nth-child(4n+1){border-color:#fb7185}.player:nth-child(4n+2){border-color:#2dd4bf}
-.player:nth-child(4n+3){border-color:#fbbf24}.player:nth-child(4n+4){border-color:#a78bfa}
-.card{border-radius:28px 12px 28px 12px}
-.card:nth-of-type(even){border-radius:12px 28px 12px 28px;border-color:rgba(45,212,191,.6)}
-h1{color:#fde68a;text-shadow:0 3px 0 rgba(190,24,93,.65),0 8px 24px rgba(0,0,0,.5)}
-.draw{color:#f9a8d4}
-.code{color:#5eead4}
-@media(max-width:640px){.opts{grid-template-columns:1fr}}
-.castbox{position:fixed;inset:0;z-index:90;background:rgba(19,16,56,.85);display:flex;align-items:center;justify-content:center;padding:var(--s4)}
-.castcard{background:linear-gradient(165deg,#3730a3,var(--bg));border:3px solid var(--gold-2);border-radius:var(--r-l);max-width:640px;width:100%;padding:var(--s5);font-size:21px;line-height:1.9;box-shadow:var(--sh-2);animation:fadeUp .3s var(--ease) both}
-.castcard h2{display:flex;align-items:center;gap:var(--s2);margin:0 0 var(--s3);color:var(--gold-soft);font-size:32px}
+.ach{background:#fff;border:var(--line);border-radius:20px 6px 20px 6px;padding:var(--s4);font-size:19px;line-height:1.6;box-shadow:var(--sh-pop-s)}
+.ach:nth-child(odd){transform:rotate(-1.4deg)}.ach:nth-child(even){transform:rotate(1.4deg)}
+.ach .ic{width:1.6em;height:1.6em;color:var(--coral)}
+.ach b{display:block;font-size:24px;color:var(--ink)}
+@media(max-width:640px){.opts{grid-template-columns:1fr}.board{gap:7px}.cat{padding:12px 2px}.cell{box-shadow:3px 3px 0 var(--ink)}h1{box-shadow:6px 6px 0 var(--coral),11px 11px 0 rgba(23,32,58,.9)}}
+.castbox{position:fixed;inset:0;z-index:90;background:rgba(23,32,58,.72);display:flex;align-items:center;justify-content:center;padding:var(--s4)}
+.castcard{background:#fff;border:4px solid var(--ink);border-radius:10px 28px 10px 28px;max-width:640px;width:100%;
+padding:var(--s5);font-size:21px;line-height:1.9;box-shadow:10px 10px 0 var(--ink);transform:rotate(-.7deg);animation:pop .35s var(--ease) both}
+.castcard h2{display:flex;align-items:center;gap:var(--s2);margin:0 0 var(--s3);color:var(--ink);font-size:32px;font-weight:900}
 .castcard ol{margin:var(--s2) 0;padding-inline-start:28px}
-.castlink{direction:ltr;background:rgba(0,0,0,.35);border:1px dashed var(--gold-2);border-radius:var(--r-m);padding:var(--s2) var(--s3);font-size:17px;word-break:break-all;text-align:center}
-.casttoast{position:fixed;bottom:26px;inset-inline:0;margin:auto;width:fit-content;max-width:92vw;z-index:95;background:var(--bg);border:2px solid var(--gold-2);color:#fef9c3;border-radius:99px;padding:14px 28px;font-size:21px;font-weight:800;box-shadow:var(--sh-2);animation:fadeUp .3s var(--ease) both}
+.castlink{direction:ltr;background:var(--paper);border:3px dashed var(--ink);border-radius:14px;padding:var(--s2) var(--s3);font-size:17px;word-break:break-all;text-align:center}
+.casttoast{position:fixed;bottom:26px;inset-inline:0;margin:auto;width:fit-content;max-width:92vw;z-index:95;
+background:var(--sun);border:var(--line);color:var(--ink);border-radius:99px;padding:14px 28px;font-size:21px;
+font-weight:900;box-shadow:var(--sh-pop);animation:pop .35s var(--ease) both}
 @media(prefers-reduced-motion:reduce){
 *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
-.cell.goldcell{animation:none}}
+.cell.goldcell,.player.turn{animation:none}}
+/* ===== «سوق الألغاز» — الهوية المعتمدة: سوق شعبي مرح ===== */
+body{background:
+ radial-gradient(circle at 10% 16%,rgba(214,90,49,.20) 0 100px,transparent 101px),
+ radial-gradient(circle at 90% 10%,rgba(0,121,107,.20) 0 120px,transparent 121px),
+ radial-gradient(circle at 94% 86%,rgba(255,183,3,.28) 0 140px,transparent 141px),
+ radial-gradient(rgba(90,52,20,.13) 1.6px,transparent 1.7px) 0 0/22px 22px,
+ linear-gradient(180deg,#fff3d6,#ffe3ae)}
+/* مظلة سوق مخططة بحافة مموّجة أعلى الشاشة */
+body::before{height:34px;background:
+ radial-gradient(circle at 26px 34px,transparent 24px,#c1442e 25px) -26px 0/52px 34px repeat-x,
+ repeating-linear-gradient(90deg,#c1442e 0 26px,#fff3d6 26px 52px);
+filter:drop-shadow(0 4px 0 rgba(90,52,20,.35))}
+body::after{opacity:.5;background:
+ conic-gradient(from 20deg at 3% 34%,#d65a31 0 10deg,transparent 10deg 360deg),
+ conic-gradient(from 140deg at 97% 40%,#00796b 0 10deg,transparent 10deg 360deg),
+ conic-gradient(from 260deg at 2% 70%,#ffb703 0 10deg,transparent 10deg 360deg),
+ conic-gradient(from 60deg at 98% 76%,#6c4cf1 0 10deg,transparent 10deg 360deg)}
+h1{background:linear-gradient(180deg,#0b6e5d,#084c40);color:#fff3d6;border-radius:120px 120px 18px 18px;
+padding-top:var(--s5);box-shadow:9px 9px 0 #ffb703,18px 18px 0 rgba(60,36,12,.9)}
+h1 .ic{background:#ffb703;border-radius:50%}
+.card{border-color:#5a3414;box-shadow:7px 7px 0 #5a3414}
+.card:nth-of-type(even){box-shadow:-7px 7px 0 #5a3414}
+.card::before{background:repeating-linear-gradient(90deg,#c1442e 0 16px,#fff3d6 16px 32px);border-color:#5a3414;width:170px;height:24px;top:-13px}
+button{background:#c1442e}
+button.ghost{background:#fff8ea}
+.code{background:#ffb703;border-radius:50%;padding:var(--s4) var(--s5);box-shadow:0 0 0 6px #fff3d6,0 0 0 10px #5a3414,10px 12px 0 rgba(90,52,20,.55)}
+/* بسطات الفئات: مظلات مخططة بحافة مموّجة، لكل بسطة لونها */
+.cat{border-radius:26px 26px 8px 8px;padding:20px 6px 18px;clip-path:none;transform:none;
+background-size:36px 100%;box-shadow:var(--sh-pop-s)}
+.cat.c0{background-image:repeating-linear-gradient(90deg,#c1442e 0 18px,#e8836b 18px 36px)}
+.cat.c1{background-image:repeating-linear-gradient(90deg,#00796b 0 18px,#2aa198 18px 36px)}
+.cat.c2{background-image:repeating-linear-gradient(90deg,#2e7d32 0 18px,#66bb6a 18px 36px)}
+.cat.c3{background-image:repeating-linear-gradient(90deg,#e08a00 0 18px,#ffb703 18px 36px)}
+.cat.c4{background-image:repeating-linear-gradient(90deg,#5e35b1 0 18px,#9575cd 18px 36px)}
+.cat::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:12px;
+background:radial-gradient(circle at 13px 0,transparent 11px,rgba(0,0,0,.18) 12px) 0 0/26px 12px repeat-x}
+/* المربعات: صناديق خشبية مرقّمة بالدراهم */
+.cell{background:
+ repeating-linear-gradient(0deg,transparent 0 26px,rgba(90,52,20,.16) 26px 29px),
+ linear-gradient(180deg,#fff8ea,#ffe9c4);border-color:#5a3414}
+.cell::before{height:16px;border-bottom:3px solid #5a3414}
+.cell.c0::before{background:#c1442e}.cell.c1::before{background:#00796b}
+.cell.c2::before{background:#2e7d32}.cell.c3::before{background:#ffb703}.cell.c4::before{background:#5e35b1}
+.cell.goldcell{background:radial-gradient(circle at 50% 42%,#ffe082,#ffb703 70%);border-color:#5a3414}
+/* السؤال: لافتة بسطة معلّقة بسلسلتين */
+.q{border-color:#5a3414;border-radius:18px;margin-top:calc(var(--s6) + 26px)}
+.q::after{display:none}
+.q .chain{position:absolute;top:-52px;width:8px;height:52px;
+background:repeating-linear-gradient(0deg,#5a3414 0 6px,transparent 6px 12px)}
+/* الخيارات: بطاقات أسعار بثقب وخيط */
+.opt{border-color:#5a3414}
+.opt::after{content:'';position:absolute;top:12px;inset-inline-end:14px;width:14px;height:14px;border-radius:50%;
+background:#fff3d6;border:3px solid #5a3414}
+.player{border-color:#5a3414}
+.player.turn{background:#ffb703;box-shadow:8px 8px 0 #c1442e,13px 13px 0 #5a3414}
+.turnbanner{background:#0b6e5d;border-color:#5a3414;border-radius:90px 90px 18px 18px;box-shadow:8px 8px 0 #5a3414}
+/* النرد: عملة ذهبية تدور */
+.draw .dicewrap{background:radial-gradient(circle at 38% 32%,#ffe082,#ffb703 62%,#e08a00);
+border:4px solid #5a3414;border-radius:50%;padding:var(--s5);box-shadow:0 0 0 5px #fff3d6,0 0 0 9px #5a3414,10px 12px 0 rgba(90,52,20,.5)}
+.draw #drawName{border-color:#5a3414;box-shadow:8px 8px 0 #ffb703,13px 13px 0 #5a3414}
+.winner{border-color:#5a3414;background:
+ linear-gradient(90deg,#0b6e5d 0 54px,transparent 54px calc(100% - 54px),#0b6e5d calc(100% - 54px)),
+ repeating-linear-gradient(90deg,rgba(0,0,0,.16) 0 8px,transparent 8px 18px),
+ radial-gradient(circle at 50% 30%,#fff8dc,#ffb703 58%,#e08a00)}
+.celebrate{background:#c1442e;border-color:#5a3414}
+.timer{border-color:#5a3414;background:#ffb703}
 </style>
 </head>
 <body>
@@ -165,7 +326,7 @@ h1{color:#fde68a;text-shadow:0 3px 0 rgba(190,24,93,.65),0 8px 24px rgba(0,0,0,.
 <button class="ghost" onclick="toggleHC()"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"/></svg>تباين عالٍ</button>
 </div>
 <h1><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="15.5" cy="8.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="8.5" cy="15.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor" stroke="none"/></svg>لعبة الألغاز والثقافة المرحة</h1>
-<div class="sub">ألغاز وثقافة عامة بروح مرحة • الشاشة للتلفزيون والاختيارات من الجوال • 175 سؤالاً • الإجابة الصحيحة تمنح سؤالاً ثانياً واحداً فقط، ثم النرد يختار اللاعب التالي • تفاعلات حية • تحدي العائلة • فرق ورهان</div>
+<div class="sub">سوق الألغاز: ألغاز وثقافة عامة بروح مرحة • الشاشة للتلفزيون والاختيارات من الجوال • 175 سؤالاً • الإجابة الصحيحة تمنح سؤالاً ثانياً واحداً فقط، ثم النرد يختار اللاعب التالي • تفاعلات حية • تحدي العائلة • فرق ورهان</div>
 <div id="app"></div>
 </div>
 <script>
@@ -308,7 +469,7 @@ const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 /* ---------- HOST ---------- */
-const VERSION='1.0';
+const VERSION='3.0';
 /* إعدادات اتصال متوافقة مع Safari على الآيفون:
    - خوادم STUN متعددة + خوادم TURN مجانية احتياطية (PeerJS وOpenRelay)
      لعبور الشبكات الصعبة (بيانات الجوال، راوترات مقيدة).
@@ -531,7 +692,7 @@ function pickCell(ci,li,final){
   const secs=surprise==='speed'?Math.min(H.duration,10):H.duration;
   H.cur.secs=secs;
   H.deadline=Date.now()+secs*1000;
-  if(surprise==='gift'&&!H.cur.giftApplied){H.cur.giftApplied=true;const p=H.players[H.turn];p.score+=100;H.cur.surpriseNote='هدية مفاجأة! +100 نقطة لـ'+p.name+' قبل السؤال.';fanfare();}
+  if(surprise==='gift'&&!H.cur.giftApplied){H.cur.giftApplied=true;const p=H.players[H.turn];p.score+=100;H.cur.surpriseNote='صندوق المفاجأة انفتح! +100 درهم لـ'+p.name+' قبل السؤال.';fanfare();}
   if(surprise)drumroll();
   startQuestionTimer();
   beep(660,.15);broadcast();renderHost();
@@ -583,8 +744,8 @@ function finishReveal(idx){
     if(H.cur.surprise==='swap'){
       const others=H.players.filter((x,i)=>i!==H.turn&&(H.mode!=='teams'||x.team!==p.team));
       const top=others.slice().sort((a,b)=>b.score-a.score)[0];
-      if(top&&top.score>p.score){const tmp=p.score;p.score=top.score;top.score=tmp;H.cur.surpriseNote='مربع التبديل! تبادل '+p.name+' النقاط مع '+top.name+'!';}
-      else H.cur.surpriseNote='مربع التبديل! لكنك في الصدارة، فلا تبديل اليوم.';
+      if(top&&top.score>p.score){const tmp=p.score;p.score=top.score;top.score=tmp;H.cur.surpriseNote='بسطة التبديل! تبادل '+p.name+' الدراهم مع '+top.name+'!';}
+      else H.cur.surpriseNote='بسطة التبديل! لكنك في الصدارة، فلا تبديل اليوم.';
     }
   }else{p.streak=0;beep(220,.35);H.cur.commentary=pickPhrase(OOPS);}
   H.cur.gained=gained;H.cur.bonus=bonus;
@@ -763,12 +924,12 @@ function revealHtml(st){
     head=ic('flag')+' نتيجة جولة الرهان<br>'+(c.results||[]).map(r=>esc(r.name)+': '+(r.idx===c.correct?ic('check','ok'):ic('x','bad'))+' رهان '+r.wager+' ← '+(r.delta>=0?'+':'')+r.delta).join('<br>')
       +'<br><span class="small">الصحيح يكسب رهانه + مكافأة سرعة حسب سرعة إجابته هو، والخاطئ يخسر رهانه.</span>';
   }else if(c.picked===c.correct){
-    head=ic('check','ok')+' إجابة صحيحة! '+c.pts+' + '+c.bonus+' مكافأة سرعة'+(c.golden?' × 2 مربع ذهبي':'')+' = +'+c.gained+' نقطة';
+    head=ic('check','ok')+' إجابة صحيحة! '+c.pts+' + '+c.bonus+' مكافأة سرعة'+(c.golden?' × 2 صندوق ذهبي':'')+' = +'+c.gained+' درهم';
   }else head=(c.picked===-1?ic('clock')+' انتهى الوقت!':ic('x','bad')+' إجابة خاطئة');
   return '<div class="src">'+head+(c.surpriseNote?'<br>'+esc(c.surpriseNote):'')+(c.commentary?'<div class="commentary">'+esc(c.commentary)+'</div>':'')+'<br>'+esc(c.explain)+'<br><b>المصدر: '+esc(c.source)+'</b></div>';
 }
 function surpriseLabel(c){
-  return {golden:' • '+ic('star')+' مربع ذهبي: النقاط مضاعفة!',speed:' • '+ic('zap')+' سؤال سرعة: وقت قصير ومكافأة مضاعفة!',swap:' • '+ic('shuffle')+' مربع تبديل النقاط!',gift:' • '+ic('gift')+' مربع هدية!'}[c.surprise]||'';
+  return {golden:' • '+ic('star')+' صندوق ذهبي: الدراهم مضاعفة!',speed:' • '+ic('zap')+' سؤال سرعة: وقت قصير ومكافأة مضاعفة!',swap:' • '+ic('shuffle')+' بسطة تبديل الدراهم!',gift:' • '+ic('gift')+' صندوق هدية!'}[c.surprise]||'';
 }
 function setFamily(v){
   H.family=v==='1';
@@ -781,17 +942,17 @@ function winnerHtml(st){
   if(st.mode==='teams'){
     const t0=teamScore(st,0),t1=teamScore(st,1);
     title=t0===t1?ic('users')+' تعادل الفريقان!':(t0>t1?'<span class="dot t0"></span>الفريق الأول':'<span class="dot t1"></span>الفريق الثاني');
-    sub=(t0===t1?t0:Math.max(t0,t1))+' نقطة';
+    sub=(t0===t1?t0:Math.max(t0,t1))+' درهم';
     if(sorted[0])sub+=' • نجم الجولة: '+esc(sorted[0].name)+' ('+sorted[0].score+')';
   }else if(sorted.length){
     const top=sorted.filter(x=>x.score===sorted[0].score);
     title=top.map(x=>esc(x.name)).join(' و ');
-    sub=sorted[0].score+' نقطة'+(top.length>1?' • تعادل في الصدارة!':'');
+    sub=sorted[0].score+' درهم'+(top.length>1?' • تعادل في الصدارة!':'');
   }
   return '<div class="winner"><div class="crown">'+ic('crown')+ic('trophy')+'</div>'
     +'<div style="font-size:clamp(24px,4vw,38px);font-weight:800">الفائز في هذه الجولة</div>'
     +'<div class="wname">'+title+'</div><div class="wscore">'+sub+'</div>'
-    +'<div class="celebrate">بطل الألغاز والثقافة لهذه الجولة!</div>'
+    +'<div class="celebrate">تاجر الألغاز الأول في السوق!</div>'
     +'<button onclick="celebrateSound()">'+ic('volume')+'تصفيق واحتفال</button></div>';
 }
 function renderHost(){
@@ -839,7 +1000,7 @@ function renderHost(){
     h=playersHtml(st)
       +'<div class="timer" id="tmr"></div>'
       +'<div class="turnbanner">'+(c.final?ic('flag')+'السؤال الأخير — يجيب الجميع!':ic('target')+'الدور: '+esc(st.players[st.turn].name))+'</div>'
-      +'<div style="text-align:center;font-size:24px">'+CATS[(st.cats||[0,1,2,3,4])[c.ci]]+' • '+c.pts+' نقطة'+surpriseLabel(c)+'</div>'
+      +'<div style="text-align:center;font-size:24px">'+CATS[(st.cats||[0,1,2,3,4])[c.ci]]+' • '+c.pts+' درهم'+surpriseLabel(c)+'</div>'
       +(c.paused?'<div class="src">'+ic('pause')+' توقّف المؤقت لانقطاع الاتصال، بانتظار عودة اللاعب...</div>':'')
       +'<div class="q qc'+c.ci+'">'+esc(c.q)+'</div><div class="opts">'
       +c.opts.map((o,i)=>{
@@ -1120,7 +1281,7 @@ function renderPlayer(reconnecting){
     const canAnswer=!P.spectator&&(st.phase==='final'||(myTurn&&st.phase==='question'))&&!c.paused&&P.answeredSeq!==c.seq;
     h+=playersHtml(st)+'<div class="timer" id="tmr"></div>'
       +'<div class="turnbanner">'+(c.final?(P.spectator?ic('flag')+'السؤال الأخير — الجميع يجيب!':ic('flag')+'السؤال الأخير — أجب أنت أيضاً!'):(myTurn?ic('target')+'دورك!':'الدور على '+esc(st.players[st.turn].name)))+'</div>'
-      +'<div style="text-align:center;font-size:22px">'+CATS[(st.cats||[0,1,2,3,4])[c.ci]]+' • '+c.pts+' نقطة'+surpriseLabel(c)+'</div>'
+      +'<div style="text-align:center;font-size:22px">'+CATS[(st.cats||[0,1,2,3,4])[c.ci]]+' • '+c.pts+' درهم'+surpriseLabel(c)+'</div>'
       +(c.paused?'<div class="src">'+ic('pause')+' توقّف المؤقت لانقطاع الاتصال...</div>':'')
       +'<div class="q qc'+c.ci+'">'+esc(c.q)+'</div><div class="opts">'
       +c.opts.map((o,i)=>{
@@ -1154,17 +1315,18 @@ function showHome(){
   let savedHost=null,savedPlayer=null;
   try{savedHost=JSON.parse(localStorage.getItem('funquiz-host')||'null');}catch(e){}
   try{savedPlayer=JSON.parse(localStorage.getItem('funquiz-player')||'null');}catch(e){}
-  app.innerHTML='<div class="card"><h2>'+ic('tv')+' شاشة التلفزيون (المضيف)</h2>'
+  app.innerHTML='<div class="rank"><span>بسطات ملونة</span><span>دراهم ذهبية</span><span>صناديق مفاجأة</span><span>حتى 8 لاعبين</span></div>'
+    +'<div class="card"><h2>'+ic('tv')+' بسطة التلفزيون (المضيف)</h2>'
     +'<button onclick="hostCreate()">إنشاء غرفة جديدة</button>'
     +'<br><button class="ghost" onclick="castToTV()">'+ic('tv')+'ابث على التلفزيون عبر الواي فاي</button>'
     +'<div class="small">أنشئ الغرفة أولاً ثم ابثها، أو ابث الآن وافتح اللعبة على التلفزيون وأنشئ الغرفة منه.</div>'
     +(savedHost&&savedHost.code?'<br><button class="ghost" onclick="restoreHost()">'+ic('undo')+'استعادة الغرفة '+esc(savedHost.code)+'</button>':'')
     +'</div>'
-    +'<div class="card"><h2>'+ic('smartphone')+' دخول لاعب من الجوال</h2>'
+    +'<div class="card"><h2>'+ic('smartphone')+' مدخل السوق للاعبين</h2>'
     +'<input id="pname" placeholder="اسمك" maxlength="20" value="'+esc(savedPlayer&&!room?savedPlayer.name:'')+'"><br>'
     +'<input id="pcode" placeholder="رمز الغرفة" inputmode="numeric" maxlength="4" value="'+esc(room||(savedPlayer?savedPlayer.code:''))+'"><br>'
     +'<button onclick="joinFromForm()">دخول اللعبة</button></div>'
-    +'<div class="card small">طريقة اللعب: افتح اللعبة على التلفزيون وأنشئ غرفة، ثم يدخل اللاعبون من جوالاتهم بنفس الرابط ورمز الغرفة (حتى 8 لاعبين، فردي أو فرق). النرد يختار من يبدأ، وصاحب الدور يختار المربع ويجيب من جواله فإن أجاب صح أُعطي سؤالاً ثانياً واحداً فقط، وبعده يعود رئيس الجلسة إلى النرد لاختيار لاعب مهما كانت نتيجة السؤال الثاني؛ وإن أخطأ أو انتهى وقته عاد رئيس الجلسة للنرد مباشرة دون فرصة إضافية للبقية. فيه مربعات مفاجأة (ذهبي وسرعة وتبديل وهدية)، وتفاعلات حية، ووضع تحدي العائلة، ووسيلتا مساعدة ومكافأة سرعة وجولة رهان أخيرة يجيب فيها الجميع، ولوحة سريعة 3×3 ومستويات صعوبة. أزرار 1-4 من لوحة المفاتيح تختار الإجابة. إذا انقطع جوالك ورجعت بنفس الاسم والرمز تكمل بنقاطك.</div>'
+    +'<div class="card small">طريقة اللعب: افتح اللعبة على التلفزيون وأنشئ غرفة، ثم يدخل اللاعبون من جوالاتهم بنفس الرابط ورمز الغرفة (حتى 8 لاعبين، فردي أو فرق). النرد يختار من يبدأ، وصاحب الدور يختار المربع ويجيب من جواله فإن أجاب صح أُعطي سؤالاً ثانياً واحداً فقط، وبعده يعود رئيس الجلسة إلى النرد لاختيار لاعب مهما كانت نتيجة السؤال الثاني؛ وإن أخطأ أو انتهى وقته عاد رئيس الجلسة للنرد مباشرة دون فرصة إضافية للبقية. فيه صناديق مفاجأة (ذهبي وسرعة وتبديل وهدية) والنقاط دراهم تُجمع في السوق، وتفاعلات حية، ووضع تحدي العائلة، ووسيلتا مساعدة ومكافأة سرعة وجولة رهان أخيرة يجيب فيها الجميع، ولوحة سريعة 3×3 ومستويات صعوبة. أزرار 1-4 من لوحة المفاتيح تختار الإجابة. إذا انقطع جوالك ورجعت بنفس الاسم والرمز تكمل بدراهمك.</div>'
     +'<div class="small" style="text-align:center">النسخة '+VERSION+' • 175 سؤالاً مرحاً</div>';
 }
 function restoreHost(){
