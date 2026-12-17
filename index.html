@@ -1,0 +1,1200 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>لعبة الألغاز والثقافة المرحة</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#1e1b4b">
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';document.head.appendChild(s)"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js" onerror="var s=document.createElement('script');s.src='https://unpkg.com/qrcodejs@1.0.0/qrcode.min.js';document.head.appendChild(s)"></script>
+<style>
+/* هوية اللعبة موثقة في DESIGN.md: كحلي ليلي مرح مع مرجاني وذهبي،
+   مقياس مسافات واحد، حواف وظلال موحدة، أيقونات خطية لا إيموجي. */
+:root{
+--bg:#1e1b4b;--bg-deep:#131038;--gold:#fbbf24;--gold-2:#f59e0b;--gold-soft:#fde68a;--coral:#fb7185;
+--ink:#ffffff;--ink-2:#e0e7ff;--on-gold:#1c1005;
+--ok:#4ade80;--bad:#fca5a5;--team0:#2dd4bf;--team1:#fb923c;
+--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--s7:48px;
+--r-s:10px;--r-m:14px;--r-l:20px;--r-xl:26px;
+--sh-1:0 6px 16px rgba(0,0,0,.35);--sh-2:0 18px 40px rgba(0,0,0,.45);
+--ease:cubic-bezier(.22,.8,.32,1)}
+*{box-sizing:border-box;font-family:'Segoe UI',Tahoma,Arial,sans-serif}
+body{margin:0;background:radial-gradient(900px 500px at 85% -5%,rgba(251,113,133,.35),transparent 60%),radial-gradient(900px 600px at 10% 0%,rgba(45,212,191,.28),transparent 60%),linear-gradient(180deg,#241f5e,var(--bg) 45%,var(--bg-deep)) fixed,var(--bg);color:var(--ink);min-height:100vh;transition:font-size .2s}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;opacity:.05;background-image:repeating-linear-gradient(45deg,var(--gold) 0 1px,transparent 1px 26px),repeating-linear-gradient(-45deg,var(--gold) 0 1px,transparent 1px 26px)}
+body.bigfont{font-size:125%}
+body.hc{background:#000}
+body.hc .card,body.hc .cell,body.hc .opt,body.hc .player{background:#000;border:2px solid #fff;color:#fff}
+body.hc .cat{background:#111;color:#ffe600;border:2px solid #ffe600}
+.ic{width:1.15em;height:1.15em;flex:none;vertical-align:-.18em}
+.ic.lg{width:1.9em;height:1.9em;vertical-align:-.32em}
+.ic.ok{color:var(--ok)}.ic.bad{color:var(--bad)}
+.dot{display:inline-block;width:.62em;height:.62em;border-radius:50%;vertical-align:.02em;margin-inline-end:var(--s1)}
+.dot.t0{background:var(--team0)}.dot.t1{background:var(--team1)}
+.dot.ok{background:var(--ok)}.dot.warn{background:var(--gold)}.dot.weak{background:var(--team1)}.dot.off{background:#f87171}
+.medal{display:inline-flex;align-items:center;justify-content:center;width:1.5em;height:1.5em;border-radius:50%;font-weight:900;font-size:.78em;color:var(--on-gold);vertical-align:-.28em;margin-inline-end:var(--s1)}
+.medal.m1{background:linear-gradient(160deg,#fde68a,#f59e0b)}.medal.m2{background:linear-gradient(160deg,#f3f4f6,#9ca3af)}.medal.m3{background:linear-gradient(160deg,#fdba74,#c2703d)}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(.85)}60%{transform:scale(1.08)}100%{transform:scale(1)}}
+@keyframes glowPulse{0%,100%{box-shadow:0 0 0 0 rgba(251,191,36,.55)}50%{box-shadow:0 0 26px 6px rgba(251,191,36,.55)}}
+@keyframes confettiFall{to{transform:translateY(105vh) rotate(720deg)}}
+@keyframes floatUp{to{transform:translateY(-62vh) rotate(14deg);opacity:0}}
+/* لا أنيميشن ظهور على كل إعادة رسم: كان يسبب وميض الشاشة (تولع وتطفي)
+   خصوصاً مع نبضات النرد. الحركة على العناصر نفسها فقط. */
+@keyframes diceShake{0%,100%{transform:rotate(-7deg) translateY(0)}25%{transform:rotate(6deg) translateY(-7px)}50%{transform:rotate(-4deg) translateY(2px)}75%{transform:rotate(7deg) translateY(-5px)}}
+.draw .dicewrap{display:inline-block;animation:diceShake .55s var(--ease) infinite;will-change:transform}
+#drawName{display:inline-block;min-height:1.2em;transition:opacity .12s var(--ease),transform .12s var(--ease)}
+#drawName.tick{opacity:.55;transform:scale(.96)}
+.confetti{position:fixed;top:-4vh;width:12px;height:18px;z-index:60;pointer-events:none;border-radius:3px;animation:confettiFall linear forwards}
+.progress{height:14px;background:rgba(255,255,255,.15);border-radius:99px;overflow:hidden;max-width:1000px;margin:var(--s3) auto}
+.progress>div{height:100%;background:linear-gradient(90deg,var(--gold-2),var(--gold));border-radius:99px;transition:width .6s var(--ease)}
+.rank{display:flex;flex-wrap:wrap;gap:var(--s2);justify-content:center;margin:var(--s2)}
+.rank span{background:rgba(0,0,0,.4);border:1px solid rgba(251,191,36,.5);border-radius:99px;padding:6px 14px;font-weight:700;transition:all .4s var(--ease)}
+.cat.c0{background-color:#9d174d}.cat.c1{background-color:#0f766e}
+.cat.c2{background-color:#166534}.cat.c3{background-color:#b45309}
+.cat.c4{background-color:#6d28d9}
+.cell.goldcell{animation:glowPulse 1.2s infinite;border-color:var(--gold);background:linear-gradient(160deg,#b45309,var(--gold-2));color:#fff7d6}
+.controls{display:flex;flex-wrap:wrap;gap:var(--s2);justify-content:center;margin:var(--s3)}
+.wrap{max-width:1200px;margin:auto;padding:var(--s4)}
+h1{display:flex;align-items:center;justify-content:center;gap:var(--s3);text-align:center;color:var(--gold);margin:var(--s2) 0;font-size:clamp(28px,5vw,52px)}
+h1 .ic{width:1.05em;height:1.05em}
+.sub{text-align:center;color:var(--ink-2);margin-bottom:var(--s4);line-height:1.8}
+.card{background:linear-gradient(165deg,rgba(67,56,202,.55),rgba(30,27,75,.92));border:1px solid rgba(251,191,36,.55);border-radius:var(--r-l);padding:var(--s5);margin:var(--s4) auto;max-width:760px;text-align:center;box-shadow:var(--sh-2)}
+button{display:inline-flex;align-items:center;justify-content:center;gap:var(--s2);touch-action:manipulation;-webkit-tap-highlight-color:transparent;background:linear-gradient(180deg,var(--gold),var(--gold-2));box-shadow:var(--sh-1);color:var(--on-gold);border:0;border-radius:var(--r-m);padding:14px var(--s5);min-height:52px;font-size:20px;font-weight:700;cursor:pointer;margin:6px;transition:transform .15s var(--ease),background .15s var(--ease),box-shadow .15s var(--ease)}
+button:hover{background:var(--gold);transform:translateY(-1px)}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.45;cursor:default;transform:none}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold-soft);outline-offset:2px}
+button.ghost{background:transparent;color:var(--gold);border:2px solid var(--gold-2);box-shadow:none}
+button.ghost:hover{background:rgba(251,191,36,.12)}
+input,select{font-size:20px;padding:var(--s3);border-radius:var(--r-s);border:0;margin:6px;text-align:center}
+.code{font-size:clamp(48px,10vw,96px);letter-spacing:14px;color:var(--gold);font-weight:800;direction:ltr}
+#qr{background:#fff;padding:var(--s3);border-radius:var(--r-m);display:inline-block}
+.players{display:flex;flex-wrap:wrap;gap:var(--s3);justify-content:center;margin:var(--s3)}
+.player{background:rgba(255,255,255,.14);border-radius:var(--r-m);padding:var(--s3) var(--s4);font-size:clamp(19px,2.6vw,27px);font-weight:700;border:2px solid transparent;transition:transform .2s var(--ease),background .2s var(--ease)}
+.player.t0{border-color:var(--team0)}.player.t1{border-color:var(--team1)}.player.offline{opacity:.45}
+.teams{display:flex;gap:var(--s3);justify-content:center;flex-wrap:wrap;margin:var(--s3)}
+.team{font-size:clamp(20px,3vw,30px);font-weight:800;border-radius:var(--r-m);padding:var(--s3) var(--s5);background:rgba(0,0,0,.35)}
+.team.t0{outline:3px solid var(--team0)}.team.t1{outline:3px solid var(--team1)}
+.turnbanner{display:flex;align-items:center;justify-content:center;gap:var(--s2);text-align:center;font-size:clamp(26px,4.5vw,46px);font-weight:800;color:var(--gold-soft);background:rgba(0,0,0,.45);border:2px solid var(--gold-2);border-radius:var(--r-l);padding:var(--s3);margin:var(--s3) auto;max-width:1000px}
+.player.turn{outline:4px solid var(--gold);background:rgba(251,191,36,.4);transform:scale(1.06)}
+.board{display:grid;grid-template-columns:repeat(5,1fr);gap:var(--s3);margin:var(--s4) 0}
+.cat{border-radius:var(--r-m);padding:14px 6px;text-align:center;font-weight:800;font-size:clamp(15px,2.4vw,26px);color:var(--gold-soft);background-size:cover;background-position:center;text-shadow:0 2px 8px #000}
+.cell{background:linear-gradient(165deg,#4338ca,#312e81);box-shadow:var(--sh-1);transition:transform .15s var(--ease),background .15s var(--ease);border-radius:var(--r-m);padding:clamp(14px,3vw,30px) var(--s1);text-align:center;font-size:clamp(20px,3.4vw,38px);font-weight:800;cursor:pointer;border:2px solid rgba(251,191,36,.35)}
+.cell:hover{background:linear-gradient(165deg,#6366f1,#4338ca);transform:translateY(-3px)}.cell:active{transform:scale(.97)}.cell.used{opacity:.18;cursor:default}.cell.golden{border-color:var(--gold)}
+.q{font-size:clamp(26px,4.5vw,48px);font-weight:800;text-align:center;margin:var(--s5) auto;line-height:1.5;max-width:1000px;padding:var(--s5) var(--s4);border-radius:var(--r-l);border:2px solid rgba(245,158,11,.65);background:linear-gradient(165deg,rgba(76,29,149,.75),rgba(30,27,75,.95));text-shadow:0 2px 10px #000}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:1000px;margin:auto}
+.opt{min-height:76px;background:linear-gradient(165deg,#3730a3,var(--bg));box-shadow:var(--sh-1);transition:transform .15s var(--ease),background .15s var(--ease);border:3px solid rgba(255,255,255,.25);border-radius:var(--r-l);padding:var(--s4);font-size:clamp(19px,3vw,30px);font-weight:700;cursor:pointer;text-align:center;color:var(--ink)}
+.opt:hover{background:linear-gradient(165deg,#4f46e5,#3730a3);transform:translateY(-2px)}.opt:active{transform:scale(.98)}.opt.correct{background:#16a34a;border-color:#bbf7d0}.opt.wrong{background:#b91c1c}.opt.hidden{opacity:.15;pointer-events:none}
+.timer{display:flex;align-items:center;justify-content:center;gap:var(--s2);font-size:clamp(34px,6vw,64px);font-weight:800;text-align:center;color:var(--gold)}
+.roundclock{display:flex;align-items:center;justify-content:center;gap:var(--s2);text-align:center;font-size:clamp(20px,3.4vw,32px);font-weight:900;color:var(--gold-soft);background:rgba(0,0,0,.45);border:2px solid rgba(245,158,11,.7);border-radius:var(--r-m);padding:var(--s2) var(--s4);margin:var(--s3) auto;max-width:640px}
+.roundclock.warn{color:#fff;background:linear-gradient(90deg,#b91c1c,#ea580c);animation:pop .5s var(--ease)}
+.winner{max-width:1000px;margin:var(--s4) auto;padding:var(--s6) var(--s4);border-radius:var(--r-xl);border:3px solid var(--gold-2);text-align:center;background:radial-gradient(700px 380px at 50% 0%,rgba(251,191,36,.35),transparent 65%),linear-gradient(165deg,rgba(109,40,217,.65),rgba(30,27,75,.96));box-shadow:var(--sh-2);animation:pop .6s var(--ease)}
+.winner .crown{font-size:clamp(54px,10vw,96px);color:var(--gold);display:flex;justify-content:center;gap:var(--s4)}
+.winner .wname{font-size:clamp(40px,8vw,84px);font-weight:900;color:var(--gold-soft);text-shadow:0 3px 16px #000;line-height:1.3}
+.winner .wscore{font-size:clamp(24px,4.5vw,42px);font-weight:800}
+.celebrate{font-size:clamp(26px,5vw,48px);font-weight:900;color:#fff;background:rgba(76,29,149,.8);border:2px solid rgba(251,191,36,.8);border-radius:var(--r-l);padding:var(--s4) var(--s3);margin:var(--s4) auto;max-width:900px;line-height:1.7;text-shadow:0 2px 10px #000}
+.src{max-width:900px;margin:var(--s4) auto;background:rgba(251,191,36,.14);border:1px solid var(--gold-2);border-radius:var(--r-m);padding:var(--s4);font-size:clamp(17px,2.4vw,24px);line-height:1.7;text-align:center}
+.draw{font-size:clamp(36px,8vw,80px);font-weight:800;text-align:center;color:var(--gold);margin:var(--s7) 0;contain:layout style}
+.podium{text-align:center;font-size:clamp(22px,4vw,38px);line-height:1.9;max-width:900px;margin:var(--s4) auto;padding:var(--s5) var(--s4);border-radius:var(--r-l);border:2px solid rgba(245,158,11,.65);background:linear-gradient(165deg,rgba(67,56,202,.6),rgba(30,27,75,.95));text-shadow:0 2px 10px #000}
+.top{display:flex;justify-content:center;align-items:center;gap:var(--s2);flex-wrap:wrap}
+.small{font-size:15px;color:var(--ink-2);line-height:1.7}
+.reactbar{display:flex;gap:var(--s2);justify-content:center;flex-wrap:wrap;margin:var(--s3)}
+.reactbar button{font-size:30px;padding:var(--s2) var(--s4);border-radius:99px}
+.floatemoji{position:fixed;bottom:6vh;z-index:70;font-size:54px;pointer-events:none;animation:floatUp 2.6s ease-out forwards}
+.alertbanner{display:flex;align-items:center;justify-content:center;gap:var(--s2);text-align:center;font-size:clamp(26px,5vw,48px);font-weight:900;color:#fff;background:linear-gradient(90deg,#b91c1c,#ea580c);border:3px solid var(--gold-soft);border-radius:var(--r-l);padding:var(--s4);margin:var(--s3) auto;max-width:1000px;animation:pop .45s var(--ease)}
+.commentary{text-align:center;font-size:clamp(21px,3.4vw,34px);font-weight:800;color:var(--gold-soft);margin:var(--s3)}
+.achgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--s3);margin:var(--s4) 0}
+.ach{background:linear-gradient(165deg,rgba(251,191,36,.28),rgba(109,40,217,.5));border:2px solid var(--gold-2);border-radius:var(--r-l);padding:var(--s4);font-size:19px;line-height:1.6}
+.ach .ic{width:1.6em;height:1.6em;color:var(--gold)}
+.ach b{display:block;font-size:24px;color:var(--gold-soft)}
+
+/* تنويع تصميمي مرح: لكل فئة لون ونقشة وشكل، والشاشات تختلف بروحها */
+.cat{position:relative;overflow:hidden}
+.cat.c0{border-radius:26px 8px 26px 8px;background-image:radial-gradient(rgba(255,255,255,.28) 2.5px,transparent 3px);background-size:18px 18px}
+.cat.c1{border-radius:8px 26px 8px 26px;background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.16) 0 6px,transparent 6px 14px)}
+.cat.c2{border-radius:99px;background-image:radial-gradient(circle at 50% 120%,rgba(255,255,255,.3),transparent 60%)}
+.cat.c3{border-radius:8px;background-image:repeating-linear-gradient(-45deg,rgba(255,255,255,.15) 0 5px,transparent 5px 12px)}
+.cat.c4{border-radius:20px 20px 6px 6px;background-image:radial-gradient(rgba(255,255,255,.22) 1.8px,transparent 2.4px);background-size:13px 13px}
+.cell.c0{background:linear-gradient(160deg,#be185d,#831843)}
+.cell.c1{background:linear-gradient(160deg,#0d9488,#134e4a)}
+.cell.c2{background:linear-gradient(160deg,#16a34a,#14532d)}
+.cell.c3{background:linear-gradient(160deg,#d97706,#92400e)}
+.cell.c4{background:linear-gradient(160deg,#7c3aed,#4c1d95)}
+.cell:hover{filter:brightness(1.18)}
+.cell{border-color:rgba(255,255,255,.4)}
+.q{position:relative}
+.q.qc0{border-color:#f472b6;background:linear-gradient(160deg,rgba(157,23,77,.8),rgba(30,27,75,.96))}
+.q.qc1{border-color:#2dd4bf;background:linear-gradient(160deg,rgba(15,118,110,.8),rgba(30,27,75,.96))}
+.q.qc2{border-color:#4ade80;background:linear-gradient(160deg,rgba(22,101,52,.8),rgba(30,27,75,.96))}
+.q.qc3{border-color:#fbbf24;background:linear-gradient(160deg,rgba(180,83,9,.8),rgba(30,27,75,.96))}
+.q.qc4{border-color:#a78bfa;background:linear-gradient(160deg,rgba(109,40,217,.8),rgba(30,27,75,.96))}
+.opts .opt:nth-child(1){border-radius:24px 8px 24px 8px}
+.opts .opt:nth-child(2){border-radius:8px 24px 8px 24px}
+.opts .opt:nth-child(3){border-radius:8px 24px 8px 24px}
+.opts .opt:nth-child(4){border-radius:24px 8px 24px 8px}
+.turnbanner{background:linear-gradient(90deg,rgba(190,24,93,.85),rgba(109,40,217,.85));border-color:#f9a8d4;color:#fff}
+.player:nth-child(4n+1){border-color:#fb7185}.player:nth-child(4n+2){border-color:#2dd4bf}
+.player:nth-child(4n+3){border-color:#fbbf24}.player:nth-child(4n+4){border-color:#a78bfa}
+.card{border-radius:28px 12px 28px 12px}
+.card:nth-of-type(even){border-radius:12px 28px 12px 28px;border-color:rgba(45,212,191,.6)}
+h1{color:#fde68a;text-shadow:0 3px 0 rgba(190,24,93,.65),0 8px 24px rgba(0,0,0,.5)}
+.draw{color:#f9a8d4}
+.code{color:#5eead4}
+@media(max-width:640px){.opts{grid-template-columns:1fr}}
+.castbox{position:fixed;inset:0;z-index:90;background:rgba(19,16,56,.85);display:flex;align-items:center;justify-content:center;padding:var(--s4)}
+.castcard{background:linear-gradient(165deg,#3730a3,var(--bg));border:3px solid var(--gold-2);border-radius:var(--r-l);max-width:640px;width:100%;padding:var(--s5);font-size:21px;line-height:1.9;box-shadow:var(--sh-2);animation:fadeUp .3s var(--ease) both}
+.castcard h2{display:flex;align-items:center;gap:var(--s2);margin:0 0 var(--s3);color:var(--gold-soft);font-size:32px}
+.castcard ol{margin:var(--s2) 0;padding-inline-start:28px}
+.castlink{direction:ltr;background:rgba(0,0,0,.35);border:1px dashed var(--gold-2);border-radius:var(--r-m);padding:var(--s2) var(--s3);font-size:17px;word-break:break-all;text-align:center}
+.casttoast{position:fixed;bottom:26px;inset-inline:0;margin:auto;width:fit-content;max-width:92vw;z-index:95;background:var(--bg);border:2px solid var(--gold-2);color:#fef9c3;border-radius:99px;padding:14px 28px;font-size:21px;font-weight:800;box-shadow:var(--sh-2);animation:fadeUp .3s var(--ease) both}
+@media(prefers-reduced-motion:reduce){
+*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+.cell.goldcell{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="top">
+<button class="ghost" id="muteBtn" onclick="toggleMute()"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9.4 9.4 0 0 1 0 13"/></svg>الصوت</button>
+<button class="ghost" onclick="toggleFS()"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>ملء الشاشة</button>
+<button class="ghost" onclick="castToTV()"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="m8 3 4 4 4-4"/></svg>ابث على التلفزيون</button>
+<button class="ghost" id="backBtn" onclick="goBack()"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>رجوع</button>
+<button class="ghost" onclick="toggleBigFont()"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V4h14v2M12 4v16M9 20h6"/></svg>خط كبير</button>
+<button class="ghost" onclick="toggleHC()"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"/></svg>تباين عالٍ</button>
+</div>
+<h1><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="15.5" cy="8.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="8.5" cy="15.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor" stroke="none"/></svg>لعبة الألغاز والثقافة المرحة</h1>
+<div class="sub">ألغاز وثقافة عامة بروح مرحة • الشاشة للتلفزيون والاختيارات من الجوال • 175 سؤالاً • الإجابة الصحيحة تمنح سؤالاً ثانياً واحداً فقط، ثم النرد يختار اللاعب التالي • تفاعلات حية • تحدي العائلة • فرق ورهان</div>
+<div id="app"></div>
+</div>
+<script>
+const CATS=["ألغاز ذكية","حول العالم","علوم وحيوانات","رياضة وترفيه","لغة وأمثال"];
+// [cat, level, question, [options], correctIndex, source, explanation]
+const Q=[[0,1,"ما الشيء الذي له أسنان ولا يعضّ أبداً؟",["السكين","المشط","المقص","الملعقة"],1,"الألغاز العربية الشائعة","أسنانه لترتيب الشعر فقط، لا للعضّ!"],[0,1,"ما الشيء الذي له عين واحدة ولا يرى؟",["الإبرة","الزر","القلم","المفتاح"],0,"الألغاز العربية الشائعة","عين الإبرة للخيط، لا لمشاهدة العالم!"],[0,1,"ما الشيء الذي يمشي بلا أرجل ويدخل الأذن؟",["الصوت","الظل","الضوء","الماء"],0,"الألغاز العربية الشائعة","الصوت يسافر في الهواء ويصل أذنك بلا قدمين!"],[0,1,"ما الشيء الذي كلما أخذت منه كبر؟",["البالون","الصندوق","الحبل","الحفرة"],3,"الألغاز العربية الشائعة","كل مجرفة تراب تجعل الحفرة أوسع وأعمق!"],[0,1,"ما الشيء الذي له رقبة بلا رأس؟",["الكرسي","الباب","القارورة","النافذة"],2,"الألغاز العربية الشائعة","رقبة القارورة تحمل الغطاء لا قبعة!"],[0,1,"ما الشيء الذي يصعد دائماً ولا ينزل أبداً؟",["المصعد","الطائرة","السلم","العمر"],3,"الألغاز العربية الشائعة","العمر يمشي للأمام فقط ولا يعرف الرجوع!"],[0,1,"ما البيت الذي بلا أبواب ولا نوافذ؟",["بيت الشعر","الخيمة","الكوخ","القصر"],0,"الألغاز العربية الشائعة","بيت الشعر تسكنه الكلمات لا الناس!"],[0,2,"ما الشيء الذي إذا لمسته صرخ؟",["الجرس","الوسادة","الكتاب","المرآة"],0,"الألغاز العربية الشائعة","الجرس لا يهمس أبداً، صوته يوقظ الحي كله!"],[0,2,"ما الشيء الذي له أوراق وليس شجرة؟",["الباب","السجادة","الكتاب","الطاولة"],2,"الألغاز العربية الشائعة","أوراق الكتاب تحمل الحكايات لا العصافير!"],[0,2,"ما الشيء الذي يجري وله مجرى ولا يمشي؟",["القطار","الريح","النهر","السحاب"],2,"الألغاز العربية الشائعة","النهر يجري طوال اليوم دون أن يتعب!"],[0,2,"ما الشيء الذي أمامك دائماً ولا تستطيع رؤيته؟",["الماضي","الذكريات","الظل","المستقبل"],3,"الألغاز العربية الشائعة","المستقبل قادم في الطريق لكنه لا يظهر في الصور!"],[0,2,"ما الشيء الذي تملكه ويستخدمه الآخرون أكثر منك؟",["اسمك","هاتفك","قلمك","سيارتك"],0,"الألغاز العربية الشائعة","اسمك على لسان الجميع أكثر مما على لسانك!"],[0,2,"ما الشيء الذي له وجه ويدان بلا ذراعين؟",["الدمية","الساعة","الروبوت","المرآة"],1,"الألغاز العربية الشائعة","يدا الساعة تشيران إلى الوقت ولا تصافحان أحداً!"],[0,2,"ما الشيء الذي يمكن كسره دون لمسه؟",["الزجاج","البيض","الوعد","الغصن"],2,"الألغاز العربية الشائعة","الوعد ينكسر بكلمة، لا بمطرقة!"],[0,3,"ما الشيء الذي إذا وضعته في الثلاجة لا يبرد؟",["الماء","العصير","الفلفل الحار","الحليب"],2,"ألغاز شعبية عربية","الفلفل حار بطعمه حتى وهو مثلج!"],[0,3,"ما ابن الماء الذي إذا وضعته في الماء مات؟",["البخار","الثلج","الرمل","الملح"],1,"ألغاز شعبية عربية","الثلج يذوب في حضن أبيه الماء ويختفي!"],[0,3,"ما الشيء الذي فيه مدن بلا بيوت وجبال بلا أشجار؟",["الحلم","اللوحة","الألبوم","الخريطة"],3,"ألغاز شعبية عربية","على الخريطة تسافر بعيونك دون أن تغادر كرسيك!"],[0,3,"ما الشيء الذي يأتي دائماً ولا يصل أبداً؟",["القطار","الضيف","الغد","الرسالة"],2,"ألغاز شعبية عربية","كلما وصل الغد صار اسمه اليوم!"],[0,3,"ما الشيء الذي له قلب لا ينبض؟",["البطيخ","الخس","الخيار","البرتقال"],1,"ألغاز شعبية عربية","قلب الخس أخضر وطري لكنه لا يدق!"],[0,3,"ما الشيء الذي إذا أكلته كله نفعت، وإذا أكلت نصفه متّ؟",["التمر","الزيتون","السمسم","العنب"],2,"ألغاز شعبية عربية","نصف كلمة سمسم هو «سم»، وهنا تكمن الحيلة!"],[0,3,"ما الشيء الموجود في منتصف كلمة «باريس»؟",["حرف الباء","حرف الراء","حرف السين","حرف الياء"],1,"ألغاز شعبية عربية","الراء تجلس في الوسط تماماً كأنها على مقعد محجوز!"],[0,4,"من هو ابن أمك وأبيك وليس أخاك؟",["أنت","ابن عمك","خالك","ابن خالتك"],0,"ألغاز شعبية عربية","أحياناً تكون الإجابة أقرب مما نظن، إنها أنت!"],[0,4,"عندك ثلاث تفاحات وأخذت منها اثنتين، فكم تفاحة معك؟",["اثنتان","واحدة","ثلاث","خمس"],0,"كتب الألغاز والحساب الذهني","التي أخذتها هي التي معك، والباقية تنتظر دورها!"],[0,4,"كم شهراً في السنة فيه 28 يوماً؟",["شهر واحد","شهران","كل الشهور","لا شهر"],2,"كتب الألغاز والحساب الذهني","كل الشهور تمر باليوم الثامن والعشرين، بعضها يكمل وبعضها يقف!"],[0,4,"قطار كهربائي يسير شرقاً، فإلى أي اتجاه يطير دخانه؟",["شمالاً","جنوباً","لا يوجد دخان","مع الريح"],2,"ألغاز شعبية عربية","القطار الكهربائي نظيف، لا دخان له أصلاً!"],[0,4,"خرج رجل تحت المطر دون مظلة أو غطاء ولم يبتلّ شعره، فلماذا؟",["لأنه ركض بسرعة","لأنه أصلع","لأن المطر خفيف","لأنه طويل"],1,"ألغاز شعبية عربية","لا شعر، لا بلل، معادلة بسيطة ومضحكة!"],[0,4,"ما العدد التالي في السلسلة: 2، 6، 12، 20، 30؟",["36","40","42","44"],2,"كتب الألغاز والحساب الذهني","الفروق تكبر: 4 ثم 6 ثم 8 ثم 10 ثم 12!"],[0,4,"إذا قسمت 30 على نصف ثم أضفت 10، فما الناتج؟",["25","40","70","60"],2,"كتب الألغاز والحساب الذهني","القسمة على نصف تعني الضرب في اثنين، فتصبح 60 ثم 70!"],[0,5,"ما الرقم الذي إذا ضربته في نفسه وأضفت إليه مثله كان الناتج 48؟",["5","7","8","6"],3,"كتب الألغاز والحساب الذهني","ستة في ستة 36، زائد 12 تساوي 48 بالتمام!"],[0,5,"ما العدد التالي في السلسلة: 1، 1، 2، 3، 5، 8؟",["10","13","11","12"],1,"كتب الألغاز والحساب الذهني","كل عدد يجمع العددين قبله، فـ5 زائد 8 تساوي 13!"],[0,5,"ثلاثة أعداد مختلفة مجموعها يساوي حاصل ضربها، فما هي؟",["2 و3 و4","1 و1 و3","0 و1 و2","1 و2 و3"],3,"كتب الألغاز والحساب الذهني","مجموعها 6 وضربها 6، اتفاق نادر وجميل!"],[0,5,"إذا كان اليوم الأربعاء، فما اليوم بعد 100 يوم؟",["الخميس","الجمعة","السبت","الأحد"],1,"كتب الألغاز والحساب الذهني","كل 7 أيام نعود للأربعاء، ويتبقى يومان فنصل للجمعة!"],[0,5,"ما أصغر عدد موجب إذا قسمته على 2 و3 و4 و5 و6 بقي 1؟",["61","31","41","121"],0,"كتب الألغاز والحساب الذهني","الستون تقبل القسمة عليها كلها، زائد واحد يصبح 61!"],[0,5,"كلمة من ثلاثة حروف تُقرأ من الجهتين وتعني وقتاً من اليوم، فما هي؟",["نهار","ليل","فجر","ظهر"],1,"ألغاز شعبية عربية","ليل من اليمين ليل، ومن اليسار ليل أيضاً!"],[0,5,"خمسة عمال يبنون جداراً في 5 ساعات، فكم يحتاج 10 عمال لبناء الجدار نفسه بالمعدل نفسه؟",["ساعتان ونصف","5 ساعات","10 ساعات","ساعة واحدة"],0,"كتب الألغاز والحساب الذهني","ضعف العمال يعني نصف الوقت، بشرط ألا يتشاجروا على الأدوات!"],[1,1,"ما عاصمة فرنسا؟",["لندن","روما","مدريد","باريس"],3,"أطلس العالم","باريس مدينة النور وبرجها الشهير يلمع من بعيد!"],[1,1,"ما أكبر محيط في العالم؟",["المحيط الأطلسي","المحيط الهندي","المحيط المتجمد الشمالي","المحيط الهادئ"],3,"أطلس العالم","الهادئ واسع لدرجة أنه أكبر من كل اليابسة مجتمعة تقريباً!"],[1,1,"ما أكبر قارة في العالم؟",["أفريقيا","أوروبا","آسيا","أمريكا الشمالية"],2,"أطلس العالم","آسيا عملاقة، تسكنها أكثر من نصف البشرية!"],[1,1,"ما عاصمة اليابان؟",["بكين","طوكيو","سيول","بانكوك"],1,"أطلس العالم","طوكيو مدينة الأضواء والقطارات التي لا تتأخر!"],[1,1,"في أي قارة تقع مصر؟",["آسيا","أفريقيا","أوروبا","أمريكا الجنوبية"],1,"أطلس العالم","مصر في شمال شرق أفريقيا ويمر بها نهر النيل!"],[1,1,"في أي مدينة يوجد تمثال الحرية؟",["نيويورك","واشنطن","شيكاغو","لوس أنجلوس"],0,"موسوعة جغرافية عامة","التمثال يرحب بالزوار في ميناء نيويورك منذ زمن طويل!"],[1,1,"ما عاصمة إيطاليا؟",["ميلانو","نابولي","البندقية","روما"],3,"أطلس العالم","روما مدينة قديمة كل طرقها كانت تؤدي إليها!"],[1,2,"ما عاصمة أستراليا؟",["سيدني","ملبورن","كانبرا","بيرث"],2,"أطلس العالم","كثيرون يظنونها سيدني، لكن كانبرا هي العاصمة الرسمية!"],[1,2,"ما أكبر صحراء حارة في العالم؟",["الربع الخالي","صحراء غوبي","صحراء كالاهاري","الصحراء الكبرى"],3,"موسوعة جغرافية عامة","الصحراء الكبرى في شمال أفريقيا بحجم دول كاملة!"],[1,2,"ما النهر الذي يمر بمدينة لندن؟",["نهر السين","نهر الدانوب","نهر التايمز","نهر الراين"],2,"أطلس العالم","التايمز يشق لندن ويمر تحت جسرها الشهير!"],[1,2,"ما عاصمة كندا؟",["أوتاوا","تورونتو","فانكوفر","مونتريال"],0,"أطلس العالم","تورونتو أكبر، لكن أوتاوا هي العاصمة!"],[1,2,"في أي سلسلة جبال يقع جبل إفرست؟",["الألب","الأنديز","الأطلس","الهيمالايا"],3,"موسوعة جغرافية عامة","إفرست ملك الجبال يقف على سقف العالم في الهيمالايا!"],[1,2,"ما أصغر دولة في العالم؟",["موناكو","مالطا","الفاتيكان","البحرين"],2,"موسوعة جغرافية عامة","الفاتيكان صغيرة لدرجة أنك تعبرها مشياً في دقائق!"],[1,2,"ما المضيق الذي يفصل المغرب عن إسبانيا؟",["مضيق البوسفور","مضيق جبل طارق","مضيق هرمز","باب المندب"],1,"أطلس العالم","من شاطئ المغرب ترى إسبانيا عبر مضيق جبل طارق!"],[1,3,"ما عاصمة نيوزيلندا؟",["ويلينغتون","أوكلاند","كرايستشيرش","هاميلتون"],0,"أطلس العالم","أوكلاند أكبر مدينة، لكن ويلينغتون هي العاصمة!"],[1,3,"ما أكبر جزيرة في العالم؟",["غرينلاند","مدغشقر","بورنيو","سومطرة"],0,"موسوعة جغرافية عامة","غرينلاند جزيرة عملاقة يغطي الجليد معظمها!"],[1,3,"أي دولة من هذه يمر بها خط الاستواء؟",["تشيلي","الإكوادور","الأرجنتين","أوروغواي"],1,"أطلس العالم","اسم الإكوادور نفسه يعني خط الاستواء بالإسبانية!"],[1,3,"ما عاصمة كازاخستان؟",["ألماتي","شيمكنت","أكتوبي","أستانا"],3,"أطلس العالم","أستانا عاصمة حديثة بأبراج لامعة في قلب السهوب!"],[1,3,"ما أعمق بحيرة في العالم؟",["بحر قزوين","بحيرة فيكتوريا","بحيرة بايكال","بحيرة سوبيريور"],2,"موسوعة جغرافية عامة","بايكال في سيبيريا عميقة لدرجة أنها تخزن خُمس مياه العالم العذبة السطحية!"],[1,3,"في أي دولة تقع مدينة البتراء الأثرية؟",["الأردن","سوريا","لبنان","العراق"],0,"موسوعة جغرافية عامة","البتراء مدينة وردية منحوتة في الصخر جنوب الأردن!"],[1,3,"في أي بحر يصب نهر الدانوب؟",["البحر المتوسط","بحر قزوين","البحر الأسود","بحر البلطيق"],2,"أطلس العالم","الدانوب يعبر دولاً كثيرة ثم يستريح في البحر الأسود!"],[1,4,"ما عاصمة بوتان؟",["كاتماندو","دكا","كولومبو","تيمفو"],3,"أطلس العالم","تيمفو عاصمة هادئة بين جبال الهيمالايا بلا إشارات مرور تقريباً!"],[1,4,"ما أكبر دولة أفريقية من حيث المساحة؟",["السودان","الجزائر","ليبيا","مصر"],1,"موسوعة جغرافية عامة","الجزائر عملاقة أفريقيا، معظمها رمال الصحراء الكبرى!"],[1,4,"أي دولة لها أطول ساحل في العالم؟",["روسيا","أستراليا","إندونيسيا","كندا"],3,"موسوعة جغرافية عامة","ساحل كندا طويل جداً لدرجة أن قياسه يحتاج صبراً كبيراً!"],[1,4,"ما عاصمة سورينام؟",["كايين","جورج تاون","ليما","باراماريبو"],3,"أطلس العالم","باراماريبو اسم طويل لعاصمة صغيرة في أمريكا الجنوبية!"],[1,4,"أي دولة من هذه لا تطل على البحر المتوسط؟",["البرتغال","إسبانيا","فرنسا","إيطاليا"],0,"أطلس العالم","البرتغال تطل على الأطلسي، والمتوسط جارها الذي لا تلمسه!"],[1,4,"في أي دولة تقع مدينة ماتشو بيتشو الأثرية؟",["تشيلي","بيرو","بوليفيا","الإكوادور"],1,"موسوعة جغرافية عامة","ماتشو بيتشو مدينة حجرية فوق غيوم جبال الأنديز في بيرو!"],[1,4,"ما أطول نهر في أوروبا؟",["نهر الدانوب","نهر الراين","نهر الدنيبر","نهر الفولغا"],3,"موسوعة جغرافية عامة","الفولغا نهر روسيا العظيم يصب في بحر قزوين!"],[1,5,"ما عاصمة بالاو؟",["نغيرولمود","كورور","ماجورو","يارين"],0,"أطلس العالم","نغيرولمود من أصغر العواصم سكاناً في العالم!"],[1,5,"في أي دولة يقع جبل كليمنجارو؟",["كينيا","أوغندا","إثيوبيا","تنزانيا"],3,"موسوعة جغرافية عامة","كليمنجارو أعلى جبل في أفريقيا وقمته مغطاة بالثلج قرب خط الاستواء!"],[1,5,"ما عاصمة جزر القمر؟",["مامودزو","موروني","فيكتوريا","بورت لويس"],1,"أطلس العالم","موروني عاصمة جزر القمر على جزيرة القمر الكبرى!"],[1,5,"مضيق ملقا يفصل ماليزيا عن أي دولة؟",["إندونيسيا","تايلاند","الفلبين","فيتنام"],0,"أطلس العالم","المضيق ممر سفن مزدحم بين ماليزيا وجزيرة سومطرة الإندونيسية!"],[1,5,"في أي دولة تقع مدينة تشيتشن إيتزا الأثرية؟",["المكسيك","غواتيمالا","بيرو","هندوراس"],0,"موسوعة جغرافية عامة","تشيتشن إيتزا هرم المايا الشهير في شبه جزيرة يوكاتان بالمكسيك!"],[1,5,"ما العاصمة الإدارية لإسواتيني؟",["لوبامبا","مباباني","ماسيرو","غابورون"],1,"أطلس العالم","مباباني للإدارة ولوبامبا للبرلمان، عاصمتان لدولة واحدة!"],[1,5,"في أي بحر يصب نهر ميكونغ؟",["خليج البنغال","بحر الصين الجنوبي","بحر أندامان","بحر اليابان"],1,"موسوعة جغرافية عامة","الميكونغ يعبر دولاً آسيوية كثيرة ويصب في بحر الصين الجنوبي!"],[2,1,"كم عدد أرجل العنكبوت؟",["ست أرجل","عشر أرجل","ثماني أرجل","أربع أرجل"],2,"الموسوعة العربية العالمية","ثماني أرجل، ومع ذلك يصل متأخراً عن موعده دائماً!"],[2,1,"أي حيوان أليف يصدر صوت المواء؟",["القط","الكلب","البطة","الحصان"],0,"كتب العلوم المبسطة للأطفال","القط يموء وكأنه يطلب الطعام بصوت عالٍ وواضح!"],[2,1,"من أي جهة تشرق الشمس عادة؟",["الشمال","الجنوب","الغرب","الشرق"],3,"كتب الجغرافيا المدرسية","تشرق من الشرق كل صباح دون أن تتأخر عن المنبه!"],[2,1,"كم عدد أيام الأسبوع؟",["خمسة أيام","سبعة أيام","ستة أيام","ثمانية أيام"],1,"التقويم الميلادي","سبعة أيام، وأجملها يوم الإجازة طبعاً!"],[2,1,"ما الحيوان الذي يُلقَّب بسفينة الصحراء؟",["الحصان","الغزال","الجمل","الحمار"],2,"الموسوعة العربية العالمية","الجمل يبحر في الرمال بلا شراع ولا مجداف!"],[2,1,"ما الغاز الذي نحتاجه من الهواء للتنفس؟",["الأكسجين","الهيليوم","النيتروجين وحده","ثاني أكسيد الكربون"],0,"كتب الأحياء المدرسية","الأكسجين هو ضيف الرئتين الأهم في كل نَفَس!"],[2,1,"أي حيوان له خرطوم طويل يستخدمه للإمساك بالأشياء؟",["الزرافة","فرس النهر","وحيد القرن","الفيل"],3,"الموسوعة العربية العالمية","خرطوم الفيل أنف ويد ودشّ استحمام في آن واحد!"],[2,2,"كم عدد قلوب الأخطبوط؟",["قلب واحد","ثلاثة قلوب","قلبان","أربعة قلوب"],1,"الموسوعة البريطانية","ثلاثة قلوب، فلا عجب أنه عاطفي جداً!"],[2,2,"ما أكبر كوكب في المجموعة الشمسية؟",["زحل","نبتون","المشتري","الأرض"],2,"وكالة ناسا","المشتري عملاق لدرجة أن الأرض تبدو بجانبه كحبة بازلاء!"],[2,2,"ما أسرع حيوان بري في العالم؟",["الأسد","الغزال","الحصان","الفهد الصياد"],3,"الموسوعة البريطانية","الفهد الصياد ينطلق كأنه تأخر عن موعد مهم جداً!"],[2,2,"ما العضو الذي يضخ الدم إلى أنحاء الجسم؟",["القلب","الكبد","الرئة","المعدة"],0,"كتب الأحياء المدرسية","القلب مضخة لا تأخذ إجازة أبداً!"],[2,2,"عند أي درجة حرارة مئوية يتجمد الماء؟",["عشر درجات","درجتان","صفر درجة","خمس درجات"],2,"كتب الفيزياء المدرسية","عند الصفر يتحول الماء إلى مكعبات تصلح للعصير!"],[2,2,"ما الغذاء الرئيسي لحيوان الباندا العملاق؟",["السمك","الخيزران","العشب فقط","الفاكهة فقط"],1,"الصندوق العالمي للطبيعة","الباندا يعشق الخيزران لدرجة أنه يأكله طوال اليوم!"],[2,2,"ما أقرب نجم إلى كوكب الأرض؟",["نجم الشمال","القمر","الزهرة","الشمس"],3,"وكالة ناسا","الشمس نجم قريب، والقمر مجرد جار يعكس نورها!"],[2,3,"كم عدد عظام جسم الإنسان البالغ تقريباً؟",["206 عظمات","150 عظمة","300 عظمة","100 عظمة"],0,"الموسوعة البريطانية","206 عظمات تحملك كل يوم دون أن تشتكي!"],[2,3,"ما الغاز الذي تمتصه النباتات من الهواء لصنع غذائها؟",["الأكسجين","ثاني أكسيد الكربون","الهيليوم","الهيدروجين"],1,"كتب الأحياء المدرسية","النبات يتنفس ما نخرجه، صفقة رابحة للطرفين!"],[2,3,"ما أكبر حيوان يعيش على كوكب الأرض؟",["الفيل الأفريقي","الزرافة","الحوت الأزرق","فرس النهر"],2,"الموسوعة البريطانية","الحوت الأزرق أضخم من أي ديناصور عرفه الإنسان!"],[2,3,"ما وحدة قياس القوة في النظام الدولي؟",["الواط","الجول","الأمبير","النيوتن"],3,"النظام الدولي للوحدات","النيوتن يقيس قوة دفعك للباب العنيد!"],[2,3,"أي طائر لا يطير لكنه أسرع طائر عدّاء على الأرض؟",["النعامة","البطريق","الدجاجة","البطة"],0,"الموسوعة البريطانية","النعامة لا تطير، لكنها تهرب من المشاكل بسرعة مذهلة!"],[2,3,"كم عدد ألوان قوس قزح في التقسيم التقليدي المشهور؟",["خمسة ألوان","سبعة ألوان","ستة ألوان","ثمانية ألوان"],1,"كتب الفيزياء المدرسية","سبعة ألوان ترسم ابتسامة في السماء بعد المطر!"],[2,3,"ما المعدن الذي يكون سائلاً في درجة حرارة الغرفة؟",["الحديد","النحاس","الألمنيوم","الزئبق"],3,"الجدول الدوري للعناصر","الزئبق معدن سائل يتدحرج كأنه كرات صغيرة هاربة!"],[2,4,"ما أطول أنهار العالم وفق القياسات الشائعة؟",["نهر الأمازون","نهر النيل","نهر المسيسيبي","نهر اليانغتسي"],1,"الموسوعة البريطانية","النيل طويل لدرجة أن رحلته تحتاج خريطة وصبراً كبيراً!"],[2,4,"كم تبلغ سرعة الضوء في الفراغ تقريباً؟",["300 ألف كيلومتر في الثانية","30 ألف كيلومتر في الثانية","3 آلاف كيلومتر في الثانية","مليون كيلومتر في الثانية"],0,"وكالة ناسا","الضوء أسرع مسافر، يصل قبل أن ترمش عينك!"],[2,4,"ما أصغر عظمة في جسم الإنسان؟",["عظمة الإصبع الصغير","عظمة الأنف","عظمة الرِّكاب في الأذن","عظمة الرسغ"],2,"الموسوعة البريطانية","عظمة الرِّكاب صغيرة جداً لكنها تساعدك على سماع الهمس!"],[2,4,"ما العنصر الأكثر وفرة في الكون؟",["الأكسجين","الكربون","الهيليوم","الهيدروجين"],3,"وكالة ناسا","الهيدروجين نجم الكون الأول من حيث العدد!"],[2,4,"كم تستغرق الأرض لإتمام دورة كاملة حول الشمس؟",["365 يوماً وربع يوم تقريباً","360 يوماً بالضبط","300 يوم","400 يوم"],0,"وكالة ناسا","ربع اليوم الزائد يجمع لنا يوماً إضافياً كل أربع سنوات!"],[2,4,"ما الحيوان الثديي الوحيد القادر على الطيران الحقيقي؟",["السنجاب الطائر","الخفاش","البومة","الفراشة"],1,"الموسوعة البريطانية","الخفاش ثديي يطير، والسنجاب الطائر ينزلق فقط!"],[2,4,"عند أي درجة مئوية يغلي الماء عند مستوى سطح البحر؟",["90 درجة","95 درجة","100 درجة","110 درجات"],2,"كتب الفيزياء المدرسية","عند المئة يبدأ الماء بالرقص والفقاعات!"],[2,5,"ما اسم أول قمر صناعي أطلقه الإنسان إلى مدار الأرض عام 1957؟",["إكسبلورر 1","سبوتنيك 1","تلستار","فانغارد 1"],1,"وكالة ناسا","سبوتنيك 1 كان كرة معدنية صغيرة فتحت باب عصر الفضاء!"],[2,5,"كم عدد الكروموسومات في الخلية الجسمية للإنسان عادة؟",["44 كروموسوماً","48 كروموسوماً","46 كروموسوماً","42 كروموسوماً"],2,"الموسوعة البريطانية","46 كروموسوماً تحمل تعليمات بناء الإنسان كاملة!"],[2,5,"ما الغاز النبيل الأكثر وفرة في الغلاف الجوي للأرض؟",["النيون","الزينون","الكريبتون","الأرغون"],3,"كتب الكيمياء المدرسية","الأرغون هادئ وخامل، لا يتفاعل مع أحد تقريباً!"],[2,5,"ما اسم العملية التي تحوّل فيها الخميرة السكر إلى طاقة دون أكسجين منتجةً غازاً يرفع العجين؟",["التخمر","التبخر","التكثف","الأكسدة"],0,"كتب الأحياء المدرسية","التخمر هو السر الذي يجعل الخبز منتفخاً وسعيداً!"],[2,5,"أي كوكب يدور حول محوره مائلاً على جانبه تقريباً؟",["المريخ","أورانوس","الزهرة","عطارد"],1,"وكالة ناسا","أورانوس يدور مستلقياً على جانبه كأنه في إجازة!"],[2,5,"كم يبلغ عمر الشمس تقريباً؟",["مليار سنة","10 مليارات سنة","4.6 مليار سنة","100 مليون سنة"],2,"وكالة ناسا","الشمس في منتصف عمرها تقريباً، وما زالت متألقة!"],[2,5,"أي حيوان يمتلك أكبر عينين في مملكة الحيوان؟",["الحوت الأزرق","النعامة","الفيل","الحبار العملاق"],3,"الموسوعة البريطانية","عينا الحبار العملاق بحجم كرة قدم تقريباً، لا يفوته شيء!"],[3,1,"كم عدد لاعبي فريق كرة القدم داخل الملعب؟",["11 لاعباً","10 لاعبين","12 لاعباً","9 لاعبين"],0,"قوانين الاتحاد الدولي لكرة القدم (فيفا)","أحد عشر لاعباً، وحارس المرمى هو البطل الأخير!"],[3,1,"في أي رياضة يُستخدم مضرب وكرة صغيرة صفراء غالباً؟",["كرة السلة","التنس","الملاكمة","السباحة"],1,"الاتحاد الدولي للتنس","كرة التنس الصفراء تطير أسرع مما تتخيل!"],[3,1,"كم عدد الحلقات في شعار الألعاب الأولمبية؟",["أربع حلقات","ست حلقات","خمس حلقات","ثلاث حلقات"],2,"اللجنة الأولمبية الدولية","خمس حلقات ملونة تجمع قارات العالم في شعار واحد!"],[3,1,"كم عدد مربعات رقعة الشطرنج؟",["36 مربعاً","49 مربعاً","81 مربعاً","64 مربعاً"],3,"الاتحاد الدولي للشطرنج","64 مربعاً تكفي لمعركة ذهنية كاملة!"],[3,1,"في أي رياضة تُسجَّل النقاط برمي الكرة داخل سلة مرتفعة؟",["كرة السلة","كرة اليد","كرة الطائرة","البيسبول"],0,"الاتحاد الدولي لكرة السلة","كل رمية ناجحة تجعل الجمهور يقفز من الفرح!"],[3,1,"كم عدد أوتار الغيتار القياسي؟",["أربعة أوتار","ستة أوتار","خمسة أوتار","سبعة أوتار"],1,"كتب تعليم الموسيقى","ستة أوتار تصنع آلاف الألحان الجميلة!"],[3,1,"كم عدد القوارير في لعبة البولينغ؟",["ثماني قوارير","تسع قوارير","عشر قوارير","اثنتا عشرة قارورة"],2,"الاتحاد الدولي للبولينغ","عشر قوارير تنتظر ضربة واحدة مثالية!"],[3,2,"كل كم سنة تُقام بطولة كأس العالم لكرة القدم؟",["كل سنتين","كل ثلاث سنوات","كل خمس سنوات","كل أربع سنوات"],3,"الاتحاد الدولي لكرة القدم (فيفا)","أربع سنوات من الانتظار لشهر واحد من الحماس!"],[3,2,"كم يبلغ طول سباق الماراثون تقريباً؟",["42 كيلومتراً","26 كيلومتراً","32 كيلومتراً","50 كيلومتراً"],0,"الاتحاد الدولي لألعاب القوى","42 كيلومتراً، أي جولة طويلة جداً على القدمين!"],[3,2,"من أي مسافة تُنفَّذ ركلة الجزاء في كرة القدم؟",["9 أمتار","11 متراً","13 متراً","7 أمتار"],1,"قوانين الاتحاد الدولي لكرة القدم (فيفا)","11 متراً فقط بينك وبين المجد أو الندم!"],[3,2,"كم عدد لاعبي فريق كرة الطائرة داخل الملعب؟",["خمسة لاعبين","سبعة لاعبين","ستة لاعبين","أربعة لاعبين"],2,"الاتحاد الدولي للكرة الطائرة","ستة لاعبين يتناوبون على القفز والضرب والتصدي!"],[3,2,"ما الآلة الموسيقية التي لها 88 مفتاحاً في صورتها القياسية؟",["الأكورديون","الأرغن الصغير","القيثارة","البيانو"],3,"كتب تعليم الموسيقى","88 مفتاحاً بين الأبيض والأسود تصنع سحراً كاملاً!"],[3,2,"في أي رياضة يُستخدم مصطلح الضربة القاضية؟",["الملاكمة","الجودو","المبارزة","الرماية"],0,"الاتحاد الدولي للملاكمة","ضربة واحدة قد تنهي النزال قبل صافرة النهاية!"],[3,2,"ما لون الحزام الأعلى رتبةً في رياضة الجودو عادة؟",["الأحمر","الأسود","البني","الأزرق"],1,"الاتحاد الدولي للجودو","الحزام الأسود يعني أن التعلم الحقيقي قد بدأ للتو!"],[3,3,"أين أُقيمت أول ألعاب أولمبية حديثة عام 1896؟",["روما","باريس","أثينا","لندن"],2,"اللجنة الأولمبية الدولية","أثينا استضافت البداية الحديثة في موطن الأولمبياد القديم!"],[3,3,"كم دقيقة تستغرق مباراة كرة القدم العادية دون وقت إضافي؟",["80 دقيقة","100 دقيقة","120 دقيقة","90 دقيقة"],3,"قوانين الاتحاد الدولي لكرة القدم (فيفا)","90 دقيقة قد تقلب مزاج مدينة كاملة!"],[3,3,"ما اسم سباق الدراجات الشهير الذي يُقام في فرنسا كل عام؟",["طواف فرنسا","سباق باريس الكبير","جولة الألب","كأس الدراجة الذهبية"],0,"الاتحاد الدولي للدراجات","طواف فرنسا رحلة طويلة على عجلتين وقميص أصفر!"],[3,3,"كم عدد الحفر في جولة الغولف القياسية؟",["9 حفر","18 حفرة","12 حفرة","24 حفرة"],1,"الاتحاد الدولي للغولف","18 حفرة من الهدوء والتركيز والمشي الطويل!"],[3,3,"في أي رياضة يُستخدم قرص مطاطي ينزلق على الجليد؟",["التزلج الفني","الباندي الشاطئي","هوكي الجليد","الكرلنغ"],2,"الاتحاد الدولي لهوكي الجليد","القرص ينزلق بسرعة، واللاعبون يطاردونه على الزلاجات!"],[3,3,"كم عدد ألوان مكعب روبيك القياسي؟",["أربعة ألوان","خمسة ألوان","ثمانية ألوان","ستة ألوان"],3,"موسوعة الألعاب العالمية","ستة ألوان وملايين الاحتمالات وحل واحد ينتظرك!"],[3,3,"ما اسم فن تحريك الصور المتتابعة لتبدو وكأنها تتحرك؟",["الرسوم المتحركة","النحت الحركي","التصوير البطيء","الرسم الزيتي"],0,"الموسوعة البريطانية","صور ثابتة كثيرة تخدع العين فتصنع الحركة!"],[3,4,"أي منتخب فاز بأول كأس عالم لكرة القدم عام 1930؟",["البرازيل","أوروغواي","الأرجنتين","إيطاليا"],1,"الاتحاد الدولي لكرة القدم (فيفا)","أوروغواي استضافت البطولة الأولى وفازت بها أيضاً!"],[3,4,"كم يبلغ ارتفاع سلة كرة السلة عن أرض الملعب؟",["2.80 متر","3.50 متر","3.05 متر","2.50 متر"],2,"الاتحاد الدولي لكرة السلة","3.05 متر، لذلك يبدو القفز العالي كأنه طيران قصير!"],[3,4,"ماذا يُسمى التعادل بنتيجة 40-40 في شوط التنس؟",["نقطة المباراة","الكسر","الإرسال الثاني","التعادل (ديوس)"],3,"الاتحاد الدولي للتنس","عند التعادل يحتاج الفائز إلى نقطتين متتاليتين لحسم الشوط!"],[3,4,"أي منتخب فاز بكأس العالم لكرة القدم أكبر عدد من المرات؟",["البرازيل","ألمانيا","الأرجنتين","فرنسا"],0,"الاتحاد الدولي لكرة القدم (فيفا)","البرازيل تحمل خمس نجوم على قميصها بفخر!"],[3,4,"كم عدد لاعبي فريق الرغبي يونيون داخل الملعب؟",["13 لاعباً","15 لاعباً","11 لاعباً","17 لاعباً"],1,"الاتحاد الدولي للرغبي","15 لاعباً وكرة بيضاوية لا تعرف الاستقرار!"],[3,4,"في أي عام أُقيمت فعلياً أولمبياد طوكيو التي تحمل اسم 2020؟",["2020","2022","2021","2019"],2,"اللجنة الأولمبية الدولية","أُقيمت في 2021 لكنها احتفظت باسم 2020 على الشعارات!"],[3,4,"ما اسم الرياضة التي تجمع السباحة وركوب الدراجة والجري؟",["الخماسي الحديث","العشاري","سباق التتابع","السباق الثلاثي (الترايثلون)"],3,"الاتحاد الدولي للترايثلون","ثلاث رياضات في يوم واحد، والراحة بعد خط النهاية!"],[3,5,"في أي عام تأسس الاتحاد الدولي لكرة القدم (فيفا)؟",["1904","1920","1896","1930"],0,"الاتحاد الدولي لكرة القدم (فيفا)","تأسس فيفا عام 1904 قبل أول كأس عالم بسنوات طويلة!"],[3,5,"كم يبلغ وزن كرة القدم القياسية عند بدء المباراة تقريباً؟",["نحو 250 غراماً","نحو 430 غراماً","نحو 650 غراماً","نحو 900 غرام"],1,"قوانين الاتحاد الدولي لكرة القدم (فيفا)","نحو 430 غراماً فقط، لكنها تحمل أحلام ملايين المشجعين!"],[3,5,"ما اسم لعبة الفيديو الشهيرة التي أصدرتها أتاري عام 1972 وتقوم على مضربين وكرة؟",["باك مان","سبيس إنفيدرز","بونغ","تيتريس"],2,"الموسوعة البريطانية","بونغ خطّان ونقطة، ومع ذلك بدأت ثورة ألعاب الفيديو!"],[3,5,"كم عدد قطع الشطرنج التي يبدأ بها كل لاعب؟",["12 قطعة","20 قطعة","14 قطعة","16 قطعة"],3,"الاتحاد الدولي للشطرنج","16 قطعة لكل لاعب، والملك أهمها وأبطأها حركة!"],[3,5,"ما أقدم بطولات التنس الكبرى الأربع، إذ بدأت عام 1877؟",["ويمبلدون","رولان غاروس","بطولة أمريكا المفتوحة","بطولة أستراليا المفتوحة"],0,"الاتحاد الدولي للتنس","ويمبلدون عشب أخضر وفراولة وتاريخ يمتد قرناً ونصفاً!"],[3,5,"كم عدد الكرات الحمراء على طاولة السنوكر عند بدء اللعب؟",["10 كرات","15 كرة","12 كرة","20 كرة"],1,"الاتحاد الدولي للسنوكر","15 كرة حمراء تنتظر أول ضربة دقيقة!"],[3,5,"كم عدد الأشواط في مباراة البيسبول القياسية؟",["سبعة أشواط","ثمانية أشواط","تسعة أشواط","عشرة أشواط"],2,"قوانين دوري البيسبول الرئيسي","تسعة أشواط كاملة، والمباراة لا تنتهي إلا بآخر إخراج!"],[4,1,"ما جمع كلمة «كتاب»؟",["كتابات","كُتُب","كاتبون","مكاتب"],1,"المعجم الوسيط","كتاب واحد على الرف، وكُتُب كثيرة تملأ المكتبة كلها!"],[4,1,"ما ضدّ كلمة «كبير»؟",["صغير","طويل","واسع","ثقيل"],0,"معجم المعاني","الكبير والصغير جاران لا يتشابهان أبداً!"],[4,1,"ما مرادف كلمة «سعيد»؟",["حزين","غاضب","مسرور","متعَب"],2,"المعجم الوسيط","السعيد والمسرور وجهان لابتسامة واحدة!"],[4,1,"أكمل المثل: «العلم في الصِّغَر كالنقش على...»",["الرمل","الماء","الورق","الحجر"],3,"الأمثال العربية المشهورة","النقش على الحجر يبقى، أما على الرمل فيطير مع أول نسمة!"],[4,1,"ما مفرد كلمة «أشجار»؟",["شجرة","شجرتان","غابة","أغصان"],0,"المعجم الوسيط","شجرة واحدة تصنع ظلاً، وأشجار كثيرة تصنع غابة!"],[4,1,"ما ضدّ كلمة «النهار»؟",["الصباح","الليل","الشمس","الظهر"],1,"معجم المعاني","يذهب النهار للراحة فيأتي الليل بهدوئه ونجومه!"],[4,1,"ما جمع كلمة «قلم»؟",["قلمات","معلّمون","أقلام","مقالم"],2,"المعجم الوسيط","قلم واحد يكتب، وأقلام كثيرة ترسم لوحة كاملة!"],[4,2,"أكمل المثل: «من جدّ وجد، ومن زرع...»",["نام","لعب","سافر","حصد"],3,"الأمثال العربية المشهورة","من يزرع اليوم بجدّ، يحصد غداً وهو يبتسم!"],[4,2,"ما مرادف كلمة «جميل»؟",["رائع","قبيح","صغير","بعيد"],0,"معجم المعاني","الجميل والرائع صديقان لا يفترقان!"],[4,2,"ما جمع كلمة «امرأة»؟",["امرأتان","نساء","بنات","أمّهات"],1,"المعجم الوسيط","جمعٌ مفاجئ لا يشبه المفرد، لكنه الأشهر في العربية!"],[4,2,"ما عكس كلمة «بخيل»؟",["فقير","غني","كريم","حزين"],2,"المعجم الوسيط","البخيل يُغلق بابه، والكريم يفتحه على مصراعيه!"],[4,2,"المثل «اللي ما يعرف الصقر يشويه» يعني:",["يحبّ الشواء كثيراً","يسافر بعيداً","ينام مبكراً","يجهل قيمة الشيء الثمين"],3,"الأمثال الشعبية الخليجية","من لا يعرف قيمة الكنز قد يضيّعه وهو لا يدري!"],[4,2,"ما مفرد كلمة «أطفال»؟",["طفل","طفلان","أولاد","رضيعان"],0,"المعجم الوسيط","طفل واحد يملأ البيت ضحكاً، فكيف بالأطفال كلهم!"],[4,2,"ما معنى كلمة «شجاع»؟",["يخاف بسرعة","لا يخاف ويواجه الخطر","يحبّ النوم","يتكلّم كثيراً"],1,"معجم المعاني","الشجاع قلبه ثابت حتى لو اهتزّت الركب قليلاً!"],[4,3,"المثل «عصفور في اليد خير من عشرة على الشجرة» يعني:",["اصطياد العصافير سهل","الشجرة أفضل من اليد","القناعة بما تملكه خير من انتظار الكثير غير المضمون","العصافير تحبّ الأشجار"],2,"الأمثال العربية المشهورة","عصفورك المضمون في يدك أغلى من أحلام تطير بعيداً!"],[4,3,"ما جمع كلمة «حوت»؟",["حوتات","أحوات","حوتيّات","حيتان"],3,"المعجم الوسيط","حوت واحد عملاق، وحيتان تملأ المحيط هيبة!"],[4,3,"ما الفاعل في جملة «كتب الطالبُ الدرسَ»؟",["الطالب","الدرس","كتب","المدرسة"],0,"قواعد اللغة العربية المبسطة","الطالب هو البطل الذي قام بفعل الكتابة!"],[4,3,"المثل العراقي «الما يعرف تدابيره، حنطته تاكل شعيره» يعني:",["الحنطة ألذّ من الشعير","من لا يُحسن التدبير يخسر ماله","الزراعة صعبة دائماً","الأكل بسرعة مفيد"],1,"الأمثال الشعبية العراقية","سوء التدبير يجعل المحصول يأكل بعضه بعضاً!"],[4,3,"ما مرادف كلمة «فَطِن»؟",["ناسٍ","بطيء","ذكيّ سريع الفهم","صامت"],2,"المعجم الوسيط","الفطن يلتقط الفكرة قبل أن تصل إلى الباب!"],[4,3,"ما ضدّ كلمة «واسع»؟",["كبير","طويل","مفتوح","ضيّق"],3,"معجم المعاني","الواسع يرحّب بالجميع، والضيّق بالكاد يتّسع لصاحبه!"],[4,3,"ما جمع كلمة «مكتبة»؟",["مكتبات","مكاتيب","كُتّاب","مكتبون"],0,"المعجم الوسيط","مكتبة واحدة كنز، ومكتبات كثيرة مدينة من الكتب!"],[4,4,"ما معنى المثل «رجع بخُفَّي حُنَيْن»؟",["رجع غنياً","عاد خائباً دون أن يحقّق شيئاً","رجع مسرعاً","اشترى حذاءً جديداً"],1,"مجمع الأمثال للميداني","ذهب يطلب الكثير فعاد بخفّين فقط، يا للخيبة!"],[4,4,"ما جمع كلمة «عنكبوت»؟",["عنكبوتات","عناكيب","عناكب","عكابيت"],2,"المعجم الوسيط","عنكبوت واحد ينسج شبكة، وعناكب تنسج حيّاً كاملاً!"],[4,4,"ما معنى كلمة «أبكم»؟",["لا يسمع","لا يرى","لا يمشي","لا يستطيع الكلام"],3,"لسان العرب","الأبكم صامتٌ رغماً عنه، لكن عينيه تتكلّمان!"],[4,4,"ما مرادف كلمة «سقيم»؟",["مريض","سليم","قويّ","سعيد"],0,"المعجم الوسيط","السقيم يحتاج راحة وطبيباً وابتسامة من الأحبّة!"],[4,4,"في المثل الخليجي «اللي في القدر يطلّعه الملاس»، ما «الملاس»؟",["القدر الصغير","المغرفة الكبيرة لغرف الطعام","غطاء القدر","ملعقة الشاي"],1,"الأمثال الشعبية الخليجية","الملاس يفضح ما في القدر مهما حاول الغطاء إخفاءه!"],[4,4,"ما معنى كلمة «الثرثرة»؟",["السكوت الطويل","الضحك بصوت عالٍ","كثرة الكلام","سرعة المشي"],2,"المعجم الوسيط","الثرثار يتكلّم حتى يتعب الكلام نفسه!"],[4,4,"ما ضدّ كلمة «الجفاف»؟",["الحرارة","العطش","الرمال","الرطوبة والبلل"],3,"معجم المعاني","الجفاف عطشان، والبلل يروي الأرض والقلوب!"],[4,5,"ما معنى كلمة «أشمط»؟",["من خالط الشيبُ سوادَ شعره","طويل القامة","سريع الغضب","كثير الكلام"],0,"لسان العرب","شعره لوحتان: سواد الشباب وبياض الحكمة!"],[4,5,"ما ضدّ «الإيجاز» أي الاختصار في الكلام؟",["الوضوح","الإطناب والإطالة","الصمت","السرعة"],1,"المعجم الوسيط","الإيجاز يقول الكثير بقليل، والإطناب يقول القليل بكثير!"],[4,5,"ما معنى المثل «سبق السيفُ العذلَ»؟",["السيف أسرع من الكلام دائماً","اللوم مفيد دائماً","فات الأوان ولم يعد للوم فائدة","يجب شراء سيف جديد"],2,"مجمع الأمثال للميداني","حين يقع الأمر، يصل اللوم متأخراً كضيف بعد انتهاء العشاء!"],[4,5,"ما جمع كلمة «فؤاد»؟",["فؤادات","فوائد","مفؤودون","أفئدة"],3,"المعجم الوسيط","فؤاد واحد ينبض، وأفئدة كثيرة تنبض معاً!"],[4,5,"ما معنى كلمة «المُهجة»؟",["الروح ودم القلب","الطعام اللذيذ","النوم العميق","الفرح الشديد"],0,"لسان العرب","المهجة أغلى ما في الإنسان، فلا تُهدى إلا للأحبة!"],[4,5,"ما مفرد كلمة «أنامل»؟",["نمل","أنملة","أنملتان","أصابع"],1,"المعجم الوسيط","الأنملة طرف الإصبع، وبها نكتب ونرسم ونلوّح!"],[4,5,"ما مرادف كلمة «الهيّاب»؟",["الشجاع","المتكبّر","الخوّاف كثير الخوف","الكريم"],2,"المعجم الوسيط","الهيّاب يخاف حتى من ظلّه إذا تحرّك فجأة!"]];
+/* أيقونات خطية مضمّنة بأسلوب Lucide (شبكة 24، سماكة 2، currentColor)
+   بدل الإيموجي في واجهة اللعبة؛ الإيموجي يبقى تفاعلات اللاعبين فقط.
+   الهوية والمقاييس موثقة في DESIGN.md. */
+const ICONS={volume:'<path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9.4 9.4 0 0 1 0 13"/>','volume-x':'<path d="M11 5 6 9H3v6h3l5 4z"/><path d="m16 9 5 6M21 9l-5 6"/>',maximize:'<path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/>',tv:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="m8 3 4 4 4-4"/>',undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',type:'<path d="M5 6V4h14v2M12 4v16M9 20h6"/>',contrast:'<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"/>',puzzle:'<path d="M10 3a2 2 0 1 1 4 0v2h5v5h-2a2 2 0 1 0 0 4h2v7H5v-5h2a2 2 0 1 0 0-4H5V5h5z"/>',dice:'<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="15.5" cy="8.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="8.5" cy="15.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor" stroke="none"/>',target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/>',star:'<path d="m12 3 2.7 5.6 6.1.8-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.4l6.1-.8z"/>',flag:'<path d="M5 21V4"/><path d="M5 4h13l-2.5 4L18 12H5"/>',trophy:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a1 1 0 0 0-1 1c0 2.2 1.8 4 4 4M17 6h3a1 1 0 0 1 1 1c0 2.2-1.8 4-4 4"/>',crown:'<path d="m3 17 1.5-8.5L9 13l3-7 3 7 4.5-4.5L21 17z"/><path d="M4 21h16"/>',check:'<path d="m4 12.5 5 5L20 6.5"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',timer:'<path d="M10 2h4M12 10v4l3 2"/><circle cx="12" cy="14" r="8"/>',hourglass:'<path d="M7 3h10M7 21h10M8 3v4l4 5 4-5V3M8 21v-4l4-5 4 5v4"/>',pause:'<path d="M9 5v14M15 5v14"/>',play:'<path d="m7 4 13 8-13 8z"/>',skip:'<path d="m5 5 9 7-9 7z"/><path d="M18 5v14"/>',refresh:'<path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6"/>',link:'<path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',copy:'<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',scissors:'<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.5 8 20 19M8.5 16 20 5"/>',zap:'<path d="M13 2 4 14h6l-1 8 9-12h-6z"/>',gift:'<rect x="3" y="8" width="18" height="4"/><path d="M5 12v9h14v-9M12 8v13M12 8s-4 0-4-2.5S12 3 12 8zM12 8s4 0 4-2.5S12 3 12 8z"/>',shuffle:'<path d="M3 7h4l10 10h4M3 17h4l2.5-2.5M14.5 9.5 17 7h4"/><path d="m18 4 3 3-3 3M18 14l3 3-3 3"/>',signal:'<path d="M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0"/><circle cx="12" cy="19" r="1.4" fill="currentColor" stroke="none"/>',alert:'<path d="M12 3 2.5 20h19z"/><path d="M12 10v5"/><circle cx="12" cy="17.8" r=".7" fill="currentColor" stroke="none"/>',exit:'<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="m10 16 4-4-4-4M14 12H3"/>',smartphone:'<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',medal:'<circle cx="12" cy="14" r="6"/><path d="m8.5 9.5-2-6.5h4L12 7l1.5-4h4l-2 6.5"/>',flame:'<path d="M12 3s5 4.5 5 9a5 5 0 0 1-10 0c0-2 1-3.5 2-5 .5 1.2 1.2 2 2 2.5C11 7 11.5 5 12 3z"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M16 5a3.5 3.5 0 0 1 0 6.6M18.5 14.9c1.6.9 2.5 2.6 2.5 5.1"/>'};
+function ic(n,cls){return '<svg class="ic'+(cls?' '+cls:'')+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICONS[n]||'')+'</svg>';}
+function medalHtml(i){return i<3?'<span class="medal m'+(i+1)+'">'+(i+1)+'</span>':'<span class="medal">'+(i+1)+'</span>';}
+const $=id=>document.getElementById(id);
+const app=$('app');
+let muted=false, AC=null;
+function beep(f,d){if(muted)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;g.gain.value=.12;o.connect(g);g.connect(AC.destination);o.start();g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+(d||.18));o.stop(AC.currentTime+(d||.18));}catch(e){}}
+function toggleMute(){muted=!muted;$('muteBtn').innerHTML=muted?ic('volume-x')+'كتم':ic('volume')+'الصوت';}
+function toggleFS(){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>{});}
+/* ---------- البث على التلفزيون عبر نفس الواي فاي ----------
+   زر البث يستخدم Presentation API: في متصفحات تدعمها (مثل كروم
+   أندرويد مع تلفزيون/كروم كاست على نفس الشبكة) يفتح قائمة اختيار
+   الشاشة ويعرض رابط اللعبة عليها بوضع شاشة عرض للغرفة الحالية.
+   إن لم يدعمها المتصفح (آيفون مثلاً) تظهر إرشادات عربية حسب الجهاز.
+   البث لا يلمس حالة الغرفة ولا يخرج المضيف منها. */
+let castConn=null;
+function castUrl(){
+  const q=new URLSearchParams(location.search);
+  const code=(typeof H!=='undefined'&&H&&H.code)?H.code:(q.get('room')||'');
+  return location.origin+location.pathname+'?display=tv'+(code?'&room='+code:'');
+}
+function castToast(msg){
+  document.querySelectorAll('.casttoast').forEach(e=>e.remove());
+  const d=document.createElement('div');d.className='casttoast';d.textContent=msg;
+  document.body.appendChild(d);setTimeout(()=>d.remove(),6000);
+}
+async function castToTV(){
+  const url=castUrl();
+  if(window.PresentationRequest&&navigator.presentation){
+    try{
+      const req=new PresentationRequest([url]);
+      castConn=await req.start();
+      castToast('بدأ البث على التلفزيون. اللعبة مستمرة هنا كما هي.');
+      castConn.onclose=()=>castToast('انتهى البث على التلفزيون.');
+      castConn.onterminate=()=>castToast('انتهى البث على التلفزيون.');
+      return;
+    }catch(e){
+      if(e&&e.name==='NotAllowedError'){castToast('أُلغي اختيار الشاشة.');return;}
+      /* لا شاشات متاحة أو غير مدعوم: نعرض الإرشادات البديلة */
+    }
+  }
+  showCastHelp(url);
+}
+function showCastHelp(url){
+  document.querySelectorAll('.castbox').forEach(e=>e.remove());
+  const ua=navigator.userAgent||'';
+  const isIOS=/iPhone|iPad|iPod/.test(ua);
+  const isAndroid=/Android/.test(ua);
+  let steps;
+  if(isIOS){
+    steps='<li>تأكد أن الآيفون والتلفزيون على <b>نفس شبكة الواي فاي</b>.</li>'
+      +'<li>افتح <b>مركز التحكم</b> بالسحب من أعلى الشاشة، واضغط <b>انعكاس الشاشة (AirPlay)</b>.</li>'
+      +'<li>اختر تلفزيونك من القائمة، فتظهر اللعبة عليه، ثم اضغط «ملء الشاشة».</li>';
+  }else if(isAndroid){
+    steps='<li>تأكد أن الجوال والتلفزيون على <b>نفس شبكة الواي فاي</b>.</li>'
+      +'<li>اسحب شريط الإشعارات واضغط <b>Smart View</b> أو <b>انعكاس الشاشة / Cast</b>.</li>'
+      +'<li>اختر تلفزيونك من القائمة، فتظهر اللعبة عليه، ثم اضغط «ملء الشاشة».</li>';
+  }else{
+    steps='<li>تأكد أن هذا الجهاز والتلفزيون على <b>نفس شبكة الواي فاي</b>.</li>'
+      +'<li>من قائمة المتصفح اختر <b>البث (Cast)</b> إن وجدت واختر التلفزيون.</li>'
+      +'<li>أو افتح الرابط التالي مباشرة من <b>متصفح التلفزيون الذكي</b> نفسه.</li>';
+  }
+  const box=document.createElement('div');box.className='castbox';
+  box.innerHTML='<div class="castcard"><h2>'+ic('tv')+'البث على التلفزيون</h2>'
+    +'<div>متصفح هذا الجهاز لا يدعم زر البث المباشر، وهذه الطريقة البديلة عبر نفس الواي فاي:</div>'
+    +'<ol>'+steps+'</ol>'
+    +'<div>أو افتح هذا الرابط من متصفح التلفزيون مباشرة، فيعرض الغرفة الحالية كشاشة تلفزيون:</div>'
+    +'<div class="castlink">'+url+'</div>'
+    +'<div style="text-align:center;margin-top:var(--s4)"><button onclick="copyCastLink()">'+ic('copy')+'نسخ الرابط</button> '
+    +'<button class="ghost" onclick="closeCastHelp()">إغلاق</button></div></div>';
+  box.addEventListener('click',e=>{if(e.target===box)closeCastHelp();});
+  document.body.appendChild(box);
+}
+function closeCastHelp(){document.querySelectorAll('.castbox').forEach(e=>e.remove());}
+function copyCastLink(){
+  const url=castUrl();
+  const done=()=>castToast('نُسخ رابط شاشة التلفزيون.');
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(url).then(done).catch(()=>castToast(url));
+  else castToast(url);
+}
+function toggleBigFont(){document.body.classList.toggle('bigfont');try{localStorage.setItem('funquiz-bigfont',document.body.classList.contains('bigfont')?'1':'0');}catch(e){}}
+function toggleHC(){document.body.classList.toggle('hc');try{localStorage.setItem('funquiz-hc',document.body.classList.contains('hc')?'1':'0');}catch(e){}}
+try{if(localStorage.getItem('funquiz-bigfont')==='1')document.body.classList.add('bigfont');
+if(localStorage.getItem('funquiz-hc')==='1')document.body.classList.add('hc');}catch(e){}
+function confetti(n){try{const cols=['#fbbf24','#38bdf8','#fb923c','#4ade80','#f472b6'];
+for(let i=0;i<(n||60);i++){const d=document.createElement('div');d.className='confetti';
+d.style.left=(Math.random()*100)+'vw';d.style.background=cols[i%cols.length];
+d.style.animationDuration=(2.2+Math.random()*1.8)+'s';d.style.animationDelay=(Math.random()*.5)+'s';
+document.body.appendChild(d);setTimeout(()=>d.remove(),5000);}}catch(e){}}
+function tone(f,t0,d,type,g){if(muted)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),gn=AC.createGain();o.type=type||'sine';o.frequency.value=f;gn.gain.setValueAtTime(g||.1,AC.currentTime+t0);gn.gain.exponentialRampToValueAtTime(.001,AC.currentTime+t0+d);o.connect(gn);gn.connect(AC.destination);o.start(AC.currentTime+t0);o.stop(AC.currentTime+t0+d);}catch(e){}}
+function applause(){for(let i=0;i<14;i++)tone(900+Math.random()*900,i*.07,.09,'square',.025);}
+function drumroll(){for(let i=0;i<10;i++)tone(120,i*.09,.08,'triangle',.16);}
+function fanfare(){[523,659,784,1046].forEach((f,i)=>tone(f,i*.16,.35,'triangle',.12));applause();}
+function celebrateSound(){[392,440,523,440,392,330,392,523].forEach((f,i)=>tone(f,i*.34,.42,'sine',.11));setTimeout(applause,900);setTimeout(()=>confetti(70),300);}
+function floatEmoji(e,name){try{const d=document.createElement('div');d.className='floatemoji';d.textContent=e;d.style.left=(8+Math.random()*84)+'vw';d.title=name||'';document.body.appendChild(d);setTimeout(()=>d.remove(),2700);}catch(err){}}
+const CHEERS=['يا سلام! عقل يشتغل بسرعة الضوء','إجابة ذهبية، والجمهور يصفّق!','صح عليك! اللغز استسلم','برافو! هذي إجابة أبطال'];
+const OOPS=['أوف! اللغز غلبك هالمرة','قريبة قريبة... بس لا','لا تزعل، الضحكة علينا كلنا','المرة الجاية انتقامك قريب'];
+const STREAKS=['ثلاثة على التوالي! من يوقفه؟','سلسلة نارية والكل يرتجف!'];
+const pickPhrase=a=>a[Math.floor(Math.random()*a.length)];
+/* زر الرجوع: داخل الغرفة يطلب تأكيداً ولا يكسرها، واللاعب يرجع للرئيسية
+   ويستطيع العودة بنفس الاسم والرمز دون فقدان نقاطه. */
+function goBack(){
+  if(H){
+    if(H.phase==='lobby'||H.phase==='end'){if(confirm('الخروج من الغرفة والرجوع للرئيسية؟'))leaveHost();}
+    else if(confirm('الغرفة جارية الآن. الرجوع للرئيسية سيغلق شاشة التلفزيون ويقطع اللاعبين. متأكد؟'))leaveHost();
+    return;
+  }
+  if(P&&P.joined){
+    if(confirm('الرجوع للرئيسية؟ نقاطك محفوظة، وتستطيع العودة بنفس الاسم ورمز الغرفة.'))showHome();
+    return;
+  }
+  showHome();
+}
+function leaveHost(){
+  try{clearDice();clearInterval(H.hb);clearInterval(H.timer);clearInterval(tickIv);H.peer.destroy();}catch(e){}
+  H=null;showHome();
+}
+/* زر رجوع متصفح الجوال: لا يخرج اللاعب فجأة من اللعبة */
+try{history.pushState({quiz:1},'');
+window.addEventListener('popstate',()=>{history.pushState({quiz:1},'');goBack();});}catch(e){}
+/* لوحة المفاتيح: 1-4 لاختيار الإجابة */
+document.addEventListener('keydown',e=>{
+  if(!P||!P.state||!P.conn)return;
+  const st=P.state;if(!st.cur)return;
+  const n=['1','2','3','4'].indexOf(e.key);if(n<0)return;
+  const meIdx=st.players.findIndex(p=>p.name===P.name);
+  const can=(st.phase==='final'||(meIdx===st.turn&&st.phase==='question'))&&!st.cur.paused&&P.answeredSeq!==st.cur.seq&&!st.cur.hidden.includes(n);
+  if(can)sendAnswer(n,st.cur.seq);
+});
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- HOST ---------- */
+const VERSION='1.0';
+/* إعدادات اتصال متوافقة مع Safari على الآيفون:
+   - خوادم STUN متعددة + خوادم TURN مجانية احتياطية (PeerJS وOpenRelay)
+     لعبور الشبكات الصعبة (بيانات الجوال، راوترات مقيدة).
+   - التسلسل JSON بدل الثنائي الافتراضي في PeerJS، لأن Safari على iOS
+     يفشل أحياناً بصمت في تمرير الرسائل الثنائية عبر قناة البيانات،
+     فلا تصل رسالة الانضمام إلى المضيف ويعلق اللاعب على «جاري الاتصال». */
+const ICE_SERVERS=[
+ {urls:'stun:stun.l.google.com:19302'},
+ {urls:'stun:stun1.l.google.com:19302'},
+ {urls:'stun:stun.cloudflare.com:3478'},
+ {urls:'turn:0.peerjs.com:3478',username:'peerjs',credential:'peerjsp'},
+ {urls:'turn:openrelay.metered.ca:80',username:'openrelayproject',credential:'openrelayproject'},
+ {urls:'turn:openrelay.metered.ca:443',username:'openrelayproject',credential:'openrelayproject'},
+ {urls:'turn:openrelay.metered.ca:443?transport=tcp',username:'openrelayproject',credential:'openrelayproject'}
+];
+const PEER_OPTS={config:{iceServers:ICE_SERVERS,iceCandidatePoolSize:4}};
+let H=null, wakeLock=null;
+async function keepAwake(){try{if('wakeLock' in navigator)wakeLock=await navigator.wakeLock.request('screen');}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&H)keepAwake();});
+function arErr(t){return {'peer-unavailable':'تعذّر الاتصال بالغرفة. تأكد من الرمز وأن شاشة التلفزيون مفتوحة.','network':'انقطع الاتصال بالشبكة. تحقق من الإنترنت وحاول مجدداً.','server-error':'تعذّر الاتصال بخادم الربط مؤقتاً. حاول بعد قليل.','socket-error':'انقطع الاتصال. جارٍ المحاولة مجدداً...','socket-closed':'أُغلق الاتصال. جارٍ المحاولة مجدداً...','unavailable-id':'رمز الغرفة مستخدم، جارٍ اختيار رمز آخر...','browser-incompatible':'المتصفح لا يدعم الاتصال المباشر. جرّب متصفحاً أحدث.','invalid-id':'رمز الغرفة غير صحيح.','disconnected':'انقطع الاتصال. جارٍ إعادة الاتصال...'}[t]||'حدث خطأ في الاتصال. حاول مجدداً.';}
+function cleanName(n){return String(n||'').replace(/[<>&"'`\\]/g,'').replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,20);}
+function teamScore(st,t){return st.players.filter(p=>p.team===t).reduce((a,p)=>a+p.score,0);}
+function hostCreate(saved){
+  if(H){try{clearDice();clearInterval(H.hb);clearInterval(H.timer);H.peer.destroy();}catch(e){}H=null;}
+  if(typeof Peer==='undefined'){app.innerHTML='<div class="card">تعذّر تحميل مكوّن الاتصال. تحقق من الإنترنت ثم حدّث الصفحة.<br><button onclick="location.reload()">تحديث</button></div>';return;}
+  const code=saved?saved.code:String(Math.floor(1000+Math.random()*9000));
+  const peer=new Peer('funquiz-'+code,PEER_OPTS);
+  H={code,peer,conns:{},phase:saved?saved.phase:'lobby',players:[],turn:saved?saved.turn:0,
+     duration:saved?saved.duration:30,roundMinutes:saved?saved.roundMinutes||0:0,roundEndsAt:saved?saved.roundEndsAt||0:0,roundWarned:!!(saved&&saved.roundWarned),timeUp:!!(saved&&saved.timeUp),mode:saved?saved.mode:'solo',
+     difficulty:saved?saved.difficulty||'mix':'mix',boardSize:saved?saved.boardSize||5:5,
+     cats:saved&&saved.cats?saved.cats:[0,1,2,3,4],hostPaused:false,family:!!(saved&&saved.family),surprises:saved&&saved.surprises?saved.surprises:{},
+     board:null,used:new Set(saved?saved.used:[]),golden:saved?saved.golden:null,
+     cur:null,deadline:0,timer:null,seq:saved&&saved.seq?saved.seq:0,wagerDone:!!(saved&&saved.wagerDone),drawIdx:saved&&saved.drawIdx?saved.drawIdx:0,secondUsed:!!(saved&&saved.secondUsed),boardToken:saved&&saved.boardToken?saved.boardToken:0,diceIv:null,diceToken:0};
+  if(saved){
+    H.players=saved.players.map(p=>({...p,id:null,online:false,lastSeen:0}));
+    if(saved.board)H.board=saved.board.map(col=>col.map(i=>Q[i]));
+    H.players.forEach(p=>{p.answered=p.answered||0;p.bestStreak=p.bestStreak||0;p.fastest=p.fastest||null;p.rtt=null;});
+    if(saved.cur&&H.board&&H.board[saved.cur.ci]&&H.board[saved.cur.ci][saved.cur.li]){const c=saved.cur;
+      /* استعادة كاملة دون إعادة احتساب: إن كان الكشف تم قبل التحديث
+         يبقى مكشوفاً بنقاطه، وإن كان السؤال جارياً يعود متوقفاً مؤقتاً
+         بإجاباته ومفاجأته وسؤاله الثاني كما كانت. */
+      const revealed=H.phase==='reveal';
+      H.cur={ci:c.ci,li:c.li,q:H.board[c.ci][c.li],pts:c.pts,golden:!!c.golden,surprise:c.surprise||(c.golden?'golden':null),
+        hidden:c.hidden||[],picked:revealed?(c.picked===undefined?-1:c.picked):-1,seq:c.seq||++H.seq,final:!!c.final,second:!!c.second,
+        answers:c.answers||{},answerTimes:c.answerTimes||{},paused:!revealed,remain:c.remain||H.duration*1000,
+        graceUntil:Date.now()+25000,secs:c.secs||H.duration,extraSecs:c.extraSecs||0,totalPaused:c.totalPaused||0,
+        startedAt:Date.now()-(c.elapsed||0),commentary:c.commentary||'',surpriseNote:c.surpriseNote||'',
+        gained:c.gained||0,bonus:c.bonus||0,results:c.results||null,scored:!!c.scored||revealed,giftApplied:!!c.giftApplied};
+      if(H.cur.seq>H.seq)H.seq=H.cur.seq;
+    }else if(H.phase==='question'||H.phase==='final'||H.phase==='reveal')H.phase='board';
+    if(H.phase==='draw'||H.phase==='dice')H.phase='board';
+    if(H.turn>=H.players.length)H.turn=0;
+    if(H.drawIdx>=H.players.length)H.drawIdx=0;
+  }
+  peer.on('open',()=>{keepAwake();renderHost();});
+  peer.on('disconnected',()=>{try{peer.reconnect();}catch(e){}});
+  peer.on('error',e=>{if(e.type==='unavailable-id'&&!saved){hostCreate();}else if(H&&H.phase==='lobby'&&!H.players.length){app.innerHTML='<div class="card">'+arErr(e.type)+'<br><button onclick="location.reload()">حاول مجدداً</button></div>';}});
+  peer.on('connection',c=>{
+    c.on('data',d=>hostMsg(c,d));
+    c.on('close',()=>{if(H&&H.conns[c.peer]===c)delete H.conns[c.peer];playerGone(c.peer);});
+    c.on('error',()=>{if(H&&H.conns[c.peer]===c)delete H.conns[c.peer];playerGone(c.peer);});
+    /* تحية فورية عند فتح القناة: إن ضاعت رسالة انضمام اللاعب الأولى
+       (يحدث على Safari) يعيد اللاعب إرسالها عند استلام التحية. */
+    const greet=()=>{try{c.send({t:'hello'});}catch(e){}};
+    if(c.open)greet();else c.on('open',greet);
+  });
+  clearInterval(H.hb);
+  H.hb=setInterval(()=>{heartbeat();checkRoundTime();},1000);
+  app.innerHTML='<div class="card">جاري إنشاء الغرفة...</div>';
+  if(saved)setTimeout(()=>{renderHost();broadcast();},600);
+}
+function saveHost(){
+  if(!H)return;
+  try{localStorage.setItem('funquiz-host',JSON.stringify({code:H.code,mode:H.mode,duration:H.duration,turn:H.turn,
+    phase:H.phase,used:[...H.used],golden:H.golden,wagerDone:H.wagerDone,roundMinutes:H.roundMinutes,roundEndsAt:H.roundEndsAt,roundWarned:H.roundWarned,timeUp:H.timeUp,seq:H.seq,secondUsed:!!H.secondUsed,boardToken:H.boardToken||0,drawIdx:H.drawIdx||0,
+    board:H.board?H.board.map(col=>col.map(q=>Q.indexOf(q))):null,
+    difficulty:H.difficulty,boardSize:H.boardSize,cats:H.cats,family:H.family,surprises:H.surprises,
+    players:H.players.map(p=>({name:p.name,score:p.score,streak:p.streak,correct:p.correct,help50:p.help50,helpTime:p.helpTime,team:p.team,wager:p.wager||0,wagerSet:!!p.wagerSet,answered:p.answered||0,bestStreak:p.bestStreak||0,fastest:p.fastest||null})),
+    cur:H.cur?{ci:H.cur.ci,li:H.cur.li,pts:H.cur.pts,golden:H.cur.golden,surprise:H.cur.surprise||null,hidden:H.cur.hidden,final:H.cur.final,second:!!H.cur.second,seq:H.cur.seq,picked:H.cur.picked,answers:H.cur.answers||{},answerTimes:H.cur.answerTimes||{},secs:H.cur.secs,extraSecs:H.cur.extraSecs||0,totalPaused:H.cur.totalPaused||0,elapsed:effectiveElapsed(H.cur),commentary:H.cur.commentary||'',surpriseNote:H.cur.surpriseNote||'',gained:H.cur.gained||0,bonus:H.cur.bonus||0,results:H.cur.results||null,scored:!!H.cur.scored,giftApplied:!!H.cur.giftApplied,remain:H.cur.paused?H.cur.remain:Math.max(0,H.deadline-Date.now())}:null}));}catch(e){}
+}
+function heartbeat(){
+  if(!H)return;const now=Date.now();let changed=false;
+  Object.values(H.conns).forEach(c=>{try{c.send({t:'ping',now});}catch(e){}});
+  H.players.forEach(p=>{if(p.online&&now-(p.lastSeen||0)>12000){p.online=false;changed=true;onPlayerOffline(p);}});
+  if(H.cur&&H.cur.paused&&now>H.cur.graceUntil){
+    if(H.cur.final)revealFinal();else reveal(-1);
+    return;
+  }
+  if(changed){broadcast();renderHost();}
+}
+function playerGone(peerId){
+  if(!H)return;const p=H.players.find(p=>p.id===peerId);
+  if(p&&p.online){p.online=false;onPlayerOffline(p);broadcast();renderHost();}
+}
+function onPlayerOffline(p){
+  if(!H.cur||H.cur.paused)return;
+  const turnP=H.players[H.turn];
+  if((H.phase==='question'&&turnP&&turnP.name===p.name)||H.phase==='final')pauseQuestion();
+}
+function effectiveElapsed(cur){
+  if(!cur)return 0;
+  const pausedNow=cur.paused&&cur.pausedAt?Date.now()-cur.pausedAt:0;
+  return Math.max(0,Date.now()-(cur.startedAt||Date.now())-(cur.totalPaused||0)-pausedNow);
+}
+function startQuestionTimer(){
+  clearInterval(H.timer);
+  if(!H.cur)return;
+  const seq=H.cur.seq,final=H.cur.final;
+  H.timer=setInterval(()=>{
+    if(!H||!H.cur||H.cur.seq!==seq||H.cur.paused){clearInterval(H.timer);return;}
+    if(Date.now()>=H.deadline){clearInterval(H.timer);if(final)revealFinal();else reveal(-1);}
+  },200);
+}
+function pauseQuestion(){
+  if(!H.cur||H.cur.paused)return;
+  H.cur.remain=Math.max(1000,H.deadline-Date.now());
+  H.cur.paused=true;H.cur.pausedAt=Date.now();H.cur.graceUntil=Date.now()+25000;
+  clearInterval(H.timer);beep(330,.25);
+}
+function resumeQuestion(){
+  if(!H.cur||!H.cur.paused||H.hostPaused)return;
+  if(H.cur.pausedAt)H.cur.totalPaused=(H.cur.totalPaused||0)+(Date.now()-H.cur.pausedAt);
+  H.cur.pausedAt=0;H.cur.paused=false;H.deadline=Date.now()+H.cur.remain;
+  startQuestionTimer();
+}
+function levelMap(){
+  const m={mix:[1,2,3,4,5],easy:[1,1,2,2,3],mid:[2,2,3,4,4],hard:[3,4,4,5,5]};
+  const m3={mix:[1,3,5],easy:[1,2,2],mid:[2,3,4],hard:[4,5,5]};
+  return H.boardSize===3?m3[H.difficulty]:m[H.difficulty];
+}
+function usedQs(){try{return new Set(JSON.parse(localStorage.getItem('funquiz-used-qs')||'[]'));}catch(e){return new Set();}}
+function markUsedQs(list){try{const u=usedQs();list.forEach(q=>u.add(q[2]));localStorage.setItem('funquiz-used-qs',JSON.stringify([...u].slice(-400)));}catch(e){}}
+function newBoard(){
+  H.cats=H.boardSize===3?shuffle([0,1,2,3,4]).slice(0,3):[0,1,2,3,4];
+  const levels=levelMap(),seen=usedQs(),picked=[];
+  H.board=H.cats.map(ci=>levels.map(lv=>{
+    let pool=Q.filter(q=>q[0]===ci&&q[1]===lv&&!seen.has(q[2])&&!picked.includes(q));
+    if(!pool.length)pool=Q.filter(q=>q[0]===ci&&q[1]===lv&&!picked.includes(q));
+    const q=pool[Math.floor(Math.random()*pool.length)];picked.push(q);return q;
+  }));
+  markUsedQs(picked);
+  H.used=new Set();H.wagerDone=false;H.hostPaused=false;H.secondUsed=false;
+  H.players.forEach(p=>{p.wager=0;p.wagerSet=false;p.answered=0;p.bestStreak=0;p.fastest=null;});
+  H.golden=Math.floor(Math.random()*H.cats.length)+'-'+Math.floor(Math.random()*levels.length);
+  const cells=shuffle(H.cats.flatMap((_,ci)=>levels.map((_,li)=>ci+'-'+li)).filter(k=>k!==H.golden));
+  H.surprises={};['speed','swap','gift'].forEach((t,i)=>{if(cells[i])H.surprises[cells[i]]=t;});
+}
+function totalCells(){return H.cats.length*levelMap().length;}
+function hostMsg(c,d){
+  if(!d||!d.t)return;
+  if(d.t==='join'&&d.spectator){
+    /* شاشة تلفزيون مبثوثة: تشاهد الغرفة فقط، لا تأخذ مقعد لاعب
+       ولا تؤثر في الأدوار أو النقاط. */
+    H.conns[c.peer]=c;
+    try{c.send({t:'joined',id:c.peer,name:'شاشة التلفزيون',spectator:true});
+        c.send(publicState());}catch(e){}
+    return;
+  }
+  if(d.t==='join'){
+    const name=cleanName(d.name);
+    if(!name){c.send({t:'err',msg:'أدخل اسماً صحيحاً.'});return;}
+    let p=H.players.find(p=>p.name===name);
+    if(p){
+      const stale=Date.now()-(p.lastSeen||0)>6000;
+      if(p.online&&p.id!==c.peer&&!stale){c.send({t:'err',msg:'الاسم مستخدم من لاعب متصل الآن، اختر اسماً آخر.'});return;}
+      p.id=c.peer;p.online=true;p.lastSeen=Date.now();
+    }else{
+      if(H.phase!=='lobby'){c.send({t:'err',msg:'اللعبة جارية الآن، والدخول للاعبين المسجلين في الغرفة فقط. انتظر الجولة التالية.'});return;}
+      if(H.players.length>=8){c.send({t:'err',msg:'الغرفة ممتلئة (8 لاعبين).'});return;}
+      const team=H.players.filter(x=>x.team===0).length<=H.players.filter(x=>x.team===1).length?0:1;
+      p={id:c.peer,name,score:0,streak:0,correct:0,help50:true,helpTime:true,online:true,team,lastSeen:Date.now(),wager:0,wagerSet:false,answered:0,bestStreak:0,fastest:null,rtt:null};
+      H.players.push(p);beep(880,.15);
+    }
+    H.conns[c.peer]=c;
+    c.send({t:'joined',id:c.peer,name:p.name});
+    if(H.cur&&H.cur.paused){
+      const turnP=H.players[H.turn];
+      if(H.cur.final||(turnP&&turnP.name===p.name))resumeQuestion();
+    }
+    broadcast();renderHost();return;
+  }
+  const p=H.players.find(p=>p.id===c.peer);
+  if(!p)return;
+  p.lastSeen=Date.now();if(!p.online){p.online=true;broadcast();renderHost();}
+  if(d.t==='pong'){if(d.t0)p.rtt=Math.max(0,Date.now()-d.t0);return;}
+  if(d.t==='react'){
+    const allowed=['👏','❤️','😂','🔥','🎉','😮'];
+    if(allowed.includes(d.emoji)&&Date.now()-(p.lastReact||0)>700){
+      p.lastReact=Date.now();floatEmoji(d.emoji,p.name);
+      Object.values(H.conns).forEach(cc=>{try{cc.send({t:'reaction',emoji:d.emoji,name:p.name});}catch(e){}});
+    }
+    return;
+  }
+  const myTurn=H.players[H.turn]&&H.players[H.turn].id===p.id;
+  if(d.t==='pick'&&H.phase==='board'&&myTurn&&d.token===H.boardToken)pickCell(d.ci,d.li,false);
+  if(d.t==='answer'&&H.cur&&d.seq===H.cur.seq){
+    if(H.phase==='question'&&myTurn&&!H.cur.paused)answerQ(d.idx);
+    else if(H.phase==='final'&&!H.cur.paused)finalAnswer(p,d.idx);
+  }
+  if(d.t==='help'&&H.phase==='question'&&H.cur&&d.seq===H.cur.seq&&myTurn&&!H.cur.paused)useHelp(p,d.kind);
+  if(d.t==='wager'&&H.phase==='wager'){
+    const max=Math.max(0,p.score);
+    p.wager=Math.max(0,Math.min(max,Math.floor(+d.amount||0)));
+    p.wagerSet=true;beep(990,.12);broadcast();renderHost();
+  }
+}
+function pickCell(ci,li,final){
+  if(!H.board||!H.players.length)return;
+  if(final){if(H.phase!=='wager'&&H.phase!=='board')return;}
+  else if(H.phase!=='board')return;
+  if(!Number.isInteger(ci)||!Number.isInteger(li)||ci<0||li<0||ci>=H.cats.length||li>=levelMap().length)return;
+  if(!H.board[ci]||!H.board[ci][li])return;
+  const key=ci+'-'+li;
+  if(H.used.has(key))return;
+  H.used.add(key);
+  const q=H.board[ci][li];
+  const surprise=final?null:(key===H.golden?'golden':(H.surprises||{})[key]||null);
+  H.cur={ci,li,q,pts:(li+1)*100,golden:surprise==='golden',surprise,hidden:[],picked:-1,seq:++H.seq,final:!!final,second:!!H.secondUsed,answers:{},paused:false,pausedAt:0,totalPaused:0,extraSecs:0,startedAt:Date.now(),answerTimes:{},commentary:'',surpriseNote:'',scored:false,giftApplied:false};
+  H.phase=final?'final':'question';
+  const secs=surprise==='speed'?Math.min(H.duration,10):H.duration;
+  H.cur.secs=secs;
+  H.deadline=Date.now()+secs*1000;
+  if(surprise==='gift'&&!H.cur.giftApplied){H.cur.giftApplied=true;const p=H.players[H.turn];p.score+=100;H.cur.surpriseNote='هدية مفاجأة! +100 نقطة لـ'+p.name+' قبل السؤال.';fanfare();}
+  if(surprise)drumroll();
+  startQuestionTimer();
+  beep(660,.15);broadcast();renderHost();
+}
+function useHelp(p,kind){
+  if(kind==='50'&&p.help50){p.help50=false;
+    const wrong=shuffle([0,1,2,3].filter(i=>i!==H.cur.q[4]));
+    H.cur.hidden=wrong.slice(0,2);beep(990,.15);}
+  if(kind==='time'&&p.helpTime){p.helpTime=false;H.deadline+=15000;H.cur.extraSecs=(H.cur.extraSecs||0)+15;beep(990,.15);}
+  broadcast();renderHost();
+}
+const ANSWER_GRACE_MS=500; /* سماح بسيط لتأخر الشبكة، وبعده تُعد الإجابة متأخرة */
+function answerQ(idx){
+  if(!H.cur||H.phase!=='question'||H.cur.picked!==-1||H.cur.scored)return;
+  if(!Number.isInteger(idx)||idx<0||idx>3||H.cur.hidden.includes(idx))return;
+  if(Date.now()>H.deadline+ANSWER_GRACE_MS){clearInterval(H.timer);reveal(-1);return;}
+  clearInterval(H.timer);reveal(idx);
+}
+function speedBonus(pts,elapsedMs){
+  if(!H.cur)return 0;
+  const totalSecs=(H.cur.secs||H.duration)+(H.cur.extraSecs||0);
+  const elapsed=elapsedMs===undefined?effectiveElapsed(H.cur):elapsedMs;
+  const frac=Math.max(0,Math.min(1,1-elapsed/(totalSecs*1000)));
+  const mult=(H.family||H.cur.surprise==='speed')?1:0.5;
+  return Math.round(pts*mult*frac);
+}
+function reveal(idx){
+  if(!H.cur||H.phase==='reveal')return;
+  /* لا فرصة إضافية للبقية: الخطأ أو انتهاء الوقت يذهب بالنرد مباشرة،
+     والإجابة الصحيحة تمنح سؤالاً ثانياً واحداً فقط ثم النرد
+     مهما كانت نتيجة السؤال الثاني (انظر زر الكشف وsecondQuestion). */
+  finishReveal(idx);
+}
+function finishReveal(idx){
+  if(!H.cur||H.phase==='reveal'||H.cur.scored)return;
+  const p=H.players[H.turn];if(!p)return;
+  const q=H.cur.q;
+  H.cur.scored=true;H.cur.picked=idx;H.phase='reveal';H.cur.paused=false;
+  let gained=0,bonus=0;
+  if(idx!==-1){p.answered=(p.answered||0)+1;
+    const ms=effectiveElapsed(H.cur);
+    if(idx===q[4]&&(p.fastest==null||ms<p.fastest))p.fastest=ms;}
+  if(idx===q[4]){
+    bonus=speedBonus(H.cur.pts);
+    gained=(H.cur.pts+bonus)*(H.cur.golden?2:1);
+    p.score+=gained;p.streak++;p.correct++;p.bestStreak=Math.max(p.bestStreak||0,p.streak);
+    beep(1046,.3);applause();confetti(50);
+    H.cur.commentary=p.streak>=3?pickPhrase(STREAKS):pickPhrase(CHEERS);
+    if(H.cur.surprise==='swap'){
+      const others=H.players.filter((x,i)=>i!==H.turn&&(H.mode!=='teams'||x.team!==p.team));
+      const top=others.slice().sort((a,b)=>b.score-a.score)[0];
+      if(top&&top.score>p.score){const tmp=p.score;p.score=top.score;top.score=tmp;H.cur.surpriseNote='مربع التبديل! تبادل '+p.name+' النقاط مع '+top.name+'!';}
+      else H.cur.surpriseNote='مربع التبديل! لكنك في الصدارة، فلا تبديل اليوم.';
+    }
+  }else{p.streak=0;beep(220,.35);H.cur.commentary=pickPhrase(OOPS);}
+  H.cur.gained=gained;H.cur.bonus=bonus;
+  broadcast();renderHost();
+}
+function finalAnswer(p,idx){
+  if(!H.cur||H.phase!=='final'||H.cur.scored)return;
+  if(!Number.isInteger(idx)||idx<0||idx>3)return;
+  if(H.cur.answers[p.name]!==undefined)return;
+  if(Date.now()>H.deadline+ANSWER_GRACE_MS){clearInterval(H.timer);revealFinal();return;}
+  H.cur.answers[p.name]=idx;H.cur.answerTimes=H.cur.answerTimes||{};H.cur.answerTimes[p.name]=effectiveElapsed(H.cur);beep(700,.08);
+  const online=H.players.filter(x=>x.online);
+  if(online.length&&online.every(x=>H.cur.answers[x.name]!==undefined)){clearInterval(H.timer);revealFinal();return;}
+  broadcast();renderHost();
+}
+function revealFinal(){
+  if(!H.cur||H.phase==='reveal'||H.cur.scored)return;
+  clearInterval(H.timer);
+  const q=H.cur.q;H.cur.scored=true;H.phase='reveal';H.cur.paused=false;H.cur.picked=-2;
+  H.cur.bonus=0;
+  H.cur.results=H.players.map(p=>{
+    const idx=H.cur.answers[p.name];
+    let delta=0,bonus=0;
+    if(idx!==undefined)p.answered=(p.answered||0)+1;
+    if(idx===q[4]){bonus=speedBonus(H.cur.pts,(H.cur.answerTimes||{})[p.name]);delta=(p.wager||0)+bonus;p.streak++;p.correct++;p.bestStreak=Math.max(p.bestStreak||0,p.streak);
+      const ms=(H.cur.answerTimes||{})[p.name];if(ms!=null&&(p.fastest==null||ms<p.fastest))p.fastest=ms;}
+    else{delta=-(p.wager||0);p.streak=0;}
+    p.score+=delta;
+    return {name:p.name,idx:idx===undefined?-1:idx,wager:p.wager||0,bonus,delta,team:p.team};
+  });
+  H.cur.gained=0;H.cur.commentary='انتهى السؤال الأخير، والقلوب على أعصابها!';fanfare();confetti(80);
+  broadcast();renderHost();
+}
+function startWager(){
+  if(H.phase==='wager'||H.phase==='final'||H.phase==='end')return;
+  clearDice();clearInterval(H.timer);
+  H.phase='wager';H.cur=null;
+  H.players.forEach(p=>{if(p.score<=0){p.wager=0;p.wagerSet=true;}});
+  broadcast();renderHost();
+}
+function startFinal(){
+  if(H.phase!=='wager')return;
+  H.wagerDone=true;
+  for(let li=0;li<levelMap().length;li++)for(let ci=0;ci<H.cats.length;ci++)
+    if(!H.used.has(ci+'-'+li)){pickCell(ci,li,true);return;}
+  H.phase='end';broadcast();renderHost();
+}
+function secondQuestion(){
+  /* الإجابة الصحيحة تمنح سؤالاً ثانياً واحداً فقط لنفس اللاعب:
+     يختار مربعاً آخر من جواله، وبعد هذا السؤال الثاني يعود
+     رئيس الجلسة إلى النرد مهما كانت نتيجته. */
+  if(H.phase!=='reveal'||!H.cur||H.cur.second||H.cur.picked!==H.cur.q[4])return;
+  H.secondUsed=true;H.cur=null;H.phase='board';H.boardToken=(H.boardToken||0)+1;
+  beep(1175,.25);broadcast();renderHost();
+}
+function clearDice(){
+  if(H){H.diceToken=(H.diceToken||0)+1;if(H.diceIv){clearInterval(H.diceIv);H.diceIv=null;}}
+}
+function broadcastDraw(){
+  /* رسالة خفيفة أثناء النرد: لا حالة كاملة ولا حفظ ولا إعادة رسم،
+     حتى لا تومض الشاشة (تولع وتطفي) على التلفزيون والجوالات. */
+  const msg={t:'draw',phase:H.phase,drawIdx:H.drawIdx};
+  Object.values(H.conns).forEach(c=>{try{c.send(msg);}catch(e){}});
+}
+function updateDrawName(){
+  const el=document.getElementById('drawName');
+  const p=H&&H.players[H.drawIdx];
+  if(el&&p){el.textContent=p.name;el.classList.remove('tick');void el.offsetWidth;el.classList.add('tick');}
+}
+function animateDice(){
+  /* اختيار عادل: الفائز يُسحب عشوائياً مرة واحدة من البداية،
+     والأنيميشن يعرض أسماء متعاقبة ثم يستقر عليه. */
+  clearDice();
+  const token=H.diceToken;
+  /* الاختيار من المتصلين إن وجدوا حتى لا يقف الدور على لاعب منقطع */
+  const pool=H.players.map((p,i)=>i).filter(i=>H.players[i].online);
+  const candidates=pool.length?pool:H.players.map((p,i)=>i);
+  const winner=candidates[Math.floor(Math.random()*candidates.length)];
+  let n=0;const total=16+Math.floor(Math.random()*8);
+  renderHost();broadcast();
+  H.diceIv=setInterval(()=>{
+    if(!H||H.diceToken!==token||(H.phase!=='dice'&&H.phase!=='draw')||!H.players.length){clearDice();return;}
+    n++;
+    if(n>=total){
+      clearDice();H.drawIdx=winner;H.turn=winner;H.phase='board';H.boardToken=(H.boardToken||0)+1;
+      beep(1046,.4);broadcast();renderHost();return;
+    }
+    let next=candidates[Math.floor(Math.random()*candidates.length)];
+    if(candidates.length>1&&next===H.drawIdx)next=candidates[(candidates.indexOf(next)+1)%candidates.length];
+    H.drawIdx=next;
+    beep(500+H.drawIdx*60,.05);
+    updateDrawName();broadcastDraw();
+  },150);
+}
+function rollDice(){
+  /* رئيس الجلسة يرمي النرد لاختيار لاعب السؤال التالي:
+     بعد الخطأ/الوقت مباشرة، أو بعد السؤال الثاني الإضافي
+     مهما كانت نتيجته، فلا سلسلة مفتوحة عند الصواب المتكرر. */
+  if(!H||H.phase==='dice'||H.phase==='draw')return;
+  H.secondUsed=false;
+  if(H.timeUp&&H.used.size<totalCells()&&!H.wagerDone){startWager();return;}
+  if(H.timeUp){H.cur=null;H.phase='end';confetti(120);broadcast();renderHost();return;}
+  if(H.used.size>=totalCells()){H.cur=null;H.phase='end';confetti(120);broadcast();renderHost();return;}
+  if(H.used.size===totalCells()-1&&!H.wagerDone){startWager();return;}
+  if(!H.players.length)return;
+  clearInterval(H.timer);
+  H.cur=null;H.phase='dice';
+  animateDice();
+}
+function roundLabel(m){return ic('hourglass')+(m?('مدة الجولة: '+m+' دقيقة'):'مدة الجولة: بلا حد');}
+function roundClockHtml(st){
+  if(!st.roundMinutes)return '';
+  if(st.phase==='lobby')return '<div class="roundclock">'+roundLabel(st.roundMinutes)+'</div>';
+  if(st.phase==='end')return '';
+  return '<div class="roundclock" id="roundTmr">'+ic('hourglass')+'وقت الجولة المتبقي: --:--</div>'
+    +(st.timeUp?'<div class="alertbanner">'+ic('clock')+'انتهى وقت الجولة! نكمل السؤال الجاري ثم جولة الرهان والنتائج</div>':'');
+}
+function checkRoundTime(){
+  if(!H||!H.roundMinutes||!H.roundEndsAt||H.phase==='lobby'||H.phase==='end')return;
+  const left=H.roundEndsAt-Date.now();
+  if(left<=60000&&left>0&&!H.roundWarned){H.roundWarned=true;beep(880,.3);setTimeout(()=>beep(880,.3),350);broadcast();renderHost();}
+  if(left<=0&&!H.timeUp){
+    H.timeUp=true;beep(660,.4);setTimeout(()=>beep(660,.4),450);
+    if(H.phase==='board'||H.phase==='draw'||H.phase==='dice'){
+      if(H.used.size<totalCells()&&!H.wagerDone){startWager();return;}
+      endGame();return;
+    }
+    broadcast();renderHost();
+  }
+}
+function startDraw(){
+  if(!H||H.phase==='draw'||H.phase==='dice')return;
+  if(H.players.length<1)return;
+  if(H.mode==='teams'&&H.players.length<2){alert('وضع الفرق يحتاج لاعبين على الأقل.');return;}
+  clearInterval(H.timer);
+  H.phase='draw';newBoard();keepAwake();H.timeUp=false;H.roundWarned=false;H.roundEndsAt=H.roundMinutes?Date.now()+H.roundMinutes*60000:0;
+  animateDice();
+}
+function publicState(){
+  const s={t:'state',phase:H.phase,code:H.code,duration:H.duration,turn:H.turn,mode:H.mode,hostNow:Date.now(),cats:H.cats,rows:levelMap().length,total:totalCells(),difficulty:H.difficulty,boardSize:H.boardSize,
+    family:H.family,secondUsed:!!H.secondUsed,boardToken:H.boardToken||0,roundMinutes:H.roundMinutes,roundEndsAt:H.roundEndsAt,timeUp:H.timeUp,players:H.players.map(p=>({id:p.id,name:p.name,score:p.score,streak:p.streak,correct:p.correct,help50:p.help50,helpTime:p.helpTime,online:p.online,team:p.team,wagerSet:!!p.wagerSet,rtt:p.rtt,answered:p.answered||0,bestStreak:p.bestStreak||0,fastest:p.fastest})),
+    used:[...H.used],drawIdx:H.drawIdx};
+  if(H.cur){const q=H.cur.q;
+    s.cur={ci:H.cur.ci,li:H.cur.li,pts:H.cur.pts,golden:H.cur.golden,hidden:H.cur.hidden,seq:H.cur.seq,
+      final:H.cur.final,second:!!H.cur.second,paused:!!H.cur.paused,remain:H.cur.paused?H.cur.remain:Math.max(0,H.deadline-Date.now()),
+      answered:H.cur.final?Object.keys(H.cur.answers||{}):(H.cur.picked!==-1&&H.players[H.turn]?[H.players[H.turn].name]:[]),q:q[2],opts:q[3],deadline:H.deadline,surprise:H.cur.surprise||null,surpriseNote:H.cur.surpriseNote||'',commentary:H.cur.commentary||''};
+    if(H.phase==='reveal'){s.cur.correct=q[4];s.cur.picked=H.cur.picked;s.cur.gained=H.cur.gained;s.cur.bonus=H.cur.bonus||0;s.cur.results=H.cur.results||null;s.cur.source=q[5];s.cur.explain=q[6];}
+  }
+  return s;
+}
+function broadcast(){const s=publicState();Object.values(H.conns).forEach(c=>{try{c.send(s);}catch(e){}});saveHost();}
+function playersHtml(st){
+  let h='';
+  if(st.mode==='teams'){
+    h+='<div class="teams"><div class="team t0"><span class="dot t0"></span>الفريق الأول: '+teamScore(st,0)+' نقطة</div><div class="team t1"><span class="dot t1"></span>الفريق الثاني: '+teamScore(st,1)+' نقطة</div></div>';
+  }
+  h+='<div class="players">'+st.players.map((p,i)=>{
+    const q=!p.online?'<span class="dot off"></span>منقطع':(p.rtt==null?'<span class="dot ok"></span>متصل':(p.rtt<180?'<span class="dot ok"></span>ممتاز':(p.rtt<450?'<span class="dot warn"></span>جيد':'<span class="dot weak"></span>ضعيف')));
+    return '<div class="player t'+p.team+(i===st.turn&&(st.phase==='board'||st.phase==='question')?' turn':'')+(p.online?'':' offline')+'">'+esc(p.name)+' • '+p.score+(p.streak>=2?' '+ic('flame')+p.streak:'')+'<div class="small">'+q+'</div></div>';}).join('')+'</div>';
+  if(st.phase!=='lobby'&&st.players.length>1)h+=rankHtml(st);
+  return h;
+}
+function boardHtml(st,clickable){
+  const cats=st.cats||[0,1,2,3,4],rows=st.rows||5;
+  let h='<div class="board" style="grid-template-columns:repeat('+cats.length+',1fr)">'
+    +cats.map(ci=>'<div class="cat c'+ci+'">'+CATS[ci]+'</div>').join('');
+  for(let li=0;li<rows;li++)for(let ci=0;ci<cats.length;ci++){
+    const key=ci+'-'+li,used=st.used.includes(key);
+    h+='<div class="cell c'+ci+(used?' used':'')+'" '+(clickable&&!used?'onclick="sendPick('+ci+','+li+','+(st.boardToken||0)+')"':'')+'>'+(used?'✓':(li+1)*100)+'</div>';
+  }
+  return h+'</div>'+progressHtml(st);
+}
+function revealHtml(st){
+  const c=st.cur;let head;
+  if(c.final){
+    head=ic('flag')+' نتيجة جولة الرهان<br>'+(c.results||[]).map(r=>esc(r.name)+': '+(r.idx===c.correct?ic('check','ok'):ic('x','bad'))+' رهان '+r.wager+' ← '+(r.delta>=0?'+':'')+r.delta).join('<br>')
+      +'<br><span class="small">الصحيح يكسب رهانه + مكافأة سرعة حسب سرعة إجابته هو، والخاطئ يخسر رهانه.</span>';
+  }else if(c.picked===c.correct){
+    head=ic('check','ok')+' إجابة صحيحة! '+c.pts+' + '+c.bonus+' مكافأة سرعة'+(c.golden?' × 2 مربع ذهبي':'')+' = +'+c.gained+' نقطة';
+  }else head=(c.picked===-1?ic('clock')+' انتهى الوقت!':ic('x','bad')+' إجابة خاطئة');
+  return '<div class="src">'+head+(c.surpriseNote?'<br>'+esc(c.surpriseNote):'')+(c.commentary?'<div class="commentary">'+esc(c.commentary)+'</div>':'')+'<br>'+esc(c.explain)+'<br><b>المصدر: '+esc(c.source)+'</b></div>';
+}
+function surpriseLabel(c){
+  return {golden:' • '+ic('star')+' مربع ذهبي: النقاط مضاعفة!',speed:' • '+ic('zap')+' سؤال سرعة: وقت قصير ومكافأة مضاعفة!',swap:' • '+ic('shuffle')+' مربع تبديل النقاط!',gift:' • '+ic('gift')+' مربع هدية!'}[c.surprise]||'';
+}
+function setFamily(v){
+  H.family=v==='1';
+  if(H.family){H.difficulty='easy';H.boardSize=3;H.duration=10;}
+  broadcast();renderHost();
+}
+function winnerHtml(st){
+  const sorted=[...st.players].sort((a,b)=>b.score-a.score);
+  let title='',sub='';
+  if(st.mode==='teams'){
+    const t0=teamScore(st,0),t1=teamScore(st,1);
+    title=t0===t1?ic('users')+' تعادل الفريقان!':(t0>t1?'<span class="dot t0"></span>الفريق الأول':'<span class="dot t1"></span>الفريق الثاني');
+    sub=(t0===t1?t0:Math.max(t0,t1))+' نقطة';
+    if(sorted[0])sub+=' • نجم الجولة: '+esc(sorted[0].name)+' ('+sorted[0].score+')';
+  }else if(sorted.length){
+    const top=sorted.filter(x=>x.score===sorted[0].score);
+    title=top.map(x=>esc(x.name)).join(' و ');
+    sub=sorted[0].score+' نقطة'+(top.length>1?' • تعادل في الصدارة!':'');
+  }
+  return '<div class="winner"><div class="crown">'+ic('crown')+ic('trophy')+'</div>'
+    +'<div style="font-size:clamp(24px,4vw,38px);font-weight:800">الفائز في هذه الجولة</div>'
+    +'<div class="wname">'+title+'</div><div class="wscore">'+sub+'</div>'
+    +'<div class="celebrate">بطل الألغاز والثقافة لهذه الجولة!</div>'
+    +'<button onclick="celebrateSound()">'+ic('volume')+'تصفيق واحتفال</button></div>';
+}
+function renderHost(){
+  if(!H)return;const st=publicState();let h='';
+  if(st.phase==='lobby'){
+    const link=location.origin+location.pathname+'?room='+H.code;
+    h='<div class="card"><div>رمز الغرفة</div><div class="code">'+H.code+'</div><div id="qr"></div>'
+      +'<div class="small">ادخل من جوالك على نفس الرابط وأدخل الرمز، أو امسح الرمز</div>'
+      +playersHtml(st)
+      +'<div class="roundclock">'+roundLabel(H.roundMinutes)+'</div>'
+      +'<label>نمط اللعب: <select id="mode" onchange="H.mode=this.value;broadcast();renderHost()">'
+      +'<option value="solo"'+(H.mode==='solo'?' selected':'')+'>فردي</option>'
+      +'<option value="teams"'+(H.mode==='teams'?' selected':'')+'>فرق (فريقان)</option></select></label><br>'
+      +'<label>مدة الجولة كاملة: <select onchange="H.roundMinutes=+this.value;broadcast();renderHost()">'
+      +[0,5,10,15,30].map(m=>'<option '+(m===H.roundMinutes?'selected':'')+' value="'+m+'">'+(m?m+' دقيقة':'بلا حد')+'</option>').join('')+'</select></label><br>'
+      +'<label>مدة السؤال: <select id="dur" onchange="H.duration=+this.value;broadcast()">'
+      +[15,30,45].map(d=>'<option '+(d===H.duration?'selected':'')+' value="'+d+'">'+d+' ثانية</option>').join('')+'</select></label><br>'
+      +'<label>مستوى الصعوبة: <select onchange="H.difficulty=this.value;broadcast()">'
+      +[['mix','مختلط'],['easy','سهل'],['mid','متوسط'],['hard','صعب']].map(o=>'<option value="'+o[0]+'"'+(H.difficulty===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></label><br>'
+      +'<label>وضع تحدي العائلة: <select onchange="setFamily(this.value)"><option value="0"'+(!H.family?' selected':'')+'>عادي</option><option value="1"'+(H.family?' selected':'')+'>تحدي العائلة (سهل وسريع)</option></select></label><br>'
+      +'<label>حجم اللوحة: <select onchange="H.boardSize=+this.value;broadcast();renderHost()">'
+      +'<option value="5"'+(H.boardSize===5?' selected':'')+'>كاملة 5×5</option>'
+      +'<option value="3"'+(H.boardSize===3?' selected':'')+'>سريعة 3×3</option></select></label><br>'
+      +'<button class="ghost" onclick="copyRoomLink()">'+ic('link')+'نسخ/مشاركة رابط الغرفة</button>'
+      +'<button '+(st.players.length?'':'disabled')+' onclick="startDraw()">'+ic('dice')+'ارمِ النرد لاختيار من يبدأ</button>'
+      +(st.players.length?'':'<div class="small">بانتظار انضمام اللاعبين...</div>')+'</div>';
+    app.innerHTML=h;
+    try{if(typeof QRCode!=='undefined')new QRCode($('qr'),{text:link,width:270,height:270});else $('qr').textContent=link;}catch(e){$('qr').textContent=link;}
+    return;
+  }
+  h+=roundClockHtml(st);
+  if(st.phase==='draw'||st.phase==='dice'){
+    h+='<div class="draw"><span class="dicewrap">'+ic('dice','lg')+'</span><br>'+(st.phase==='draw'?'النرد يختار من يبدأ...':'النرد يختار اللاعب التالي...')+'<br><span id="drawName">'+esc((st.players[st.drawIdx||0]||st.players[0]||{name:''}).name)+'</span></div>'
+      +'<div class="small" style="text-align:center">الإجابة الصحيحة تمنح سؤالاً ثانياً واحداً فقط، ثم النرد يختار اللاعب التالي</div>'+playersHtml(st);
+  }else if(st.phase==='board'){
+    h='<div class="turnbanner">'+ic('target')+'الدور على: '+esc(st.players[st.turn].name)+(st.secondUsed?' '+ic('star')+' سؤاله الثاني والأخير':'')+'</div>'+playersHtml(st)+boardHtml(st,false)
+      +hostControlsHtml(st);
+  }else if(st.phase==='wager'){
+    const done=st.players.filter(p=>p.wagerSet).length;
+    h='<div class="turnbanner">'+ic('flag')+'جولة الرهان الأخيرة</div>'+playersHtml(st)
+      +'<div class="card">يراهن كل لاعب من جواله بجزء من نقاطه على السؤال الأخير، ويجيب الجميع.<br>راهن حتى الآن: '+done+' من '+st.players.length
+      +'<br><button onclick="startFinal()">ابدأ السؤال الأخير</button></div>'+hostControlsHtml(st);
+  }else if(st.phase==='question'||st.phase==='final'||st.phase==='reveal'){
+    const c=st.cur;
+    h=playersHtml(st)
+      +'<div class="timer" id="tmr"></div>'
+      +'<div class="turnbanner">'+(c.final?ic('flag')+'السؤال الأخير — يجيب الجميع!':ic('target')+'الدور: '+esc(st.players[st.turn].name))+'</div>'
+      +'<div style="text-align:center;font-size:24px">'+CATS[(st.cats||[0,1,2,3,4])[c.ci]]+' • '+c.pts+' نقطة'+surpriseLabel(c)+'</div>'
+      +(c.paused?'<div class="src">'+ic('pause')+' توقّف المؤقت لانقطاع الاتصال، بانتظار عودة اللاعب...</div>':'')
+      +'<div class="q qc'+c.ci+'">'+esc(c.q)+'</div><div class="opts">'
+      +c.opts.map((o,i)=>{
+          let cls='opt';if(c.hidden.includes(i))cls+=' hidden';
+          if(st.phase==='reveal'){if(i===c.correct)cls+=' correct';else if(i===c.picked)cls+=' wrong';}
+          return '<div class="'+cls+'">'+esc(o)+'</div>';}).join('')+'</div>';
+    if(st.phase!=='reveal')h+=hostControlsHtml(st);
+    if(st.phase==='reveal'){
+      h+=revealHtml(st)
+        +'<div class="small" style="text-align:center">الإجابة الصحيحة تمنح سؤالاً ثانياً واحداً فقط، ثم النرد يختار اللاعب التالي</div>'
+        +'<div style="text-align:center">'
+        +(c.picked===c.correct&&!c.second&&!c.final&&H.used.size<totalCells()&&!(H.used.size===totalCells()-1&&!H.wagerDone)&&!H.timeUp
+          ?'<button onclick="secondQuestion()">'+ic('star')+'إجابة صحيحة! سؤال ثانٍ واحد فقط لـ'+esc(st.players[st.turn].name)+'</button>'
+          :'<button onclick="rollDice()">'+(H.used.size>=totalCells()?ic('trophy')+'النتيجة النهائية':(H.used.size===totalCells()-1&&!H.wagerDone?ic('flag')+'جولة الرهان':ic('dice')+'ارمِ النرد لاختيار لاعب'))+'</button>')
+        +'</div>';
+    }
+  }else if(st.phase==='end'){
+    const sorted=[...st.players].sort((a,b)=>b.score-a.score);
+    h=winnerHtml(st)+'<div class="card"><h2>'+ic('trophy')+' النتيجة النهائية</h2>';
+    if(st.mode==='teams')h+='<div class="podium">'+(teamScore(st,0)===teamScore(st,1)?ic('users')+' تعادل الفريقين!':(teamScore(st,0)>teamScore(st,1)?'<span class="dot t0"></span>فاز الفريق الأول!':'<span class="dot t1"></span>فاز الفريق الثاني!'))+'<br><span class="dot t0"></span>'+teamScore(st,0)+' — <span class="dot t1"></span>'+teamScore(st,1)+'</div>';
+    h+='<div class="podium">'
+      +sorted.map((p,i)=>medalHtml(i)+esc(p.name)+' — '+p.score+' نقطة ('+p.correct+' إجابة صحيحة)').join('<br>')
+      +'</div>'+summaryHtml(st)+'<button onclick="restartRound()">'+ic('refresh')+'جولة جديدة بنفس اللاعبين</button>'
+      +'<button class="ghost" onclick="goBack()">'+ic('undo')+'رجوع للرئيسية</button></div>';
+  }
+  app.innerHTML=h;tickTimer(st);
+}
+function endGame(){if(!H)return;clearDice();clearInterval(H.timer);H.phase='end';H.cur=null;fanfare();confetti(120);broadcast();renderHost();}
+function hostControlsHtml(st){
+  let h='<div class="controls">';
+  if(st.phase==='question'||st.phase==='final'){
+    h+='<button class="ghost" onclick="skipQuestion()">'+ic('skip')+'تخطي السؤال</button>'
+      +(H.hostPaused?'<button class="ghost" onclick="hostResume()">'+ic('play')+'استئناف المؤقت</button>'
+                     :'<button class="ghost" onclick="hostPause()">'+ic('pause')+'إيقاف المؤقت</button>');
+  }
+  if(st.phase==='board'||st.phase==='question'||st.phase==='wager'||st.phase==='final'||st.phase==='dice')
+    h+='<button class="ghost" onclick="if(confirm(\'إنهاء الجولة الآن وإظهار النتائج؟\'))endGame()">'+ic('flag')+'إنهاء الجولة</button>';
+  if(st.phase==='end'||st.phase==='board')
+    h+='<button class="ghost" onclick="restartRound()">'+ic('refresh')+'إعادة جولة بنفس اللاعبين</button>';
+  h+='<button class="ghost" onclick="goBack()">'+ic('undo')+'رجوع</button></div>';
+  const canKick=!(st.phase==='draw'||st.phase==='dice'||st.phase==='final'||st.phase==='reveal');
+  const off=canKick?st.players.filter((p,i)=>!p.online&&!(st.phase==='question'&&i===st.turn)):[];
+  if(off.length)h+='<div class="controls">'+off.map(p=>'<button class="ghost" onclick="kickPlayer(\''+esc(p.name)+'\')">'+ic('exit')+'طرد المنقطع: '+esc(p.name)+'</button>').join('')+'</div>';
+  return h;
+}
+function skipQuestion(){
+  if(!H.cur)return;clearInterval(H.timer);
+  if(H.cur.final){revealFinal();return;}
+  H.cur.picked=-1;finishReveal(-1);
+}
+function hostPause(){
+  if(!H.cur||H.cur.paused)return;
+  H.hostPaused=true;pauseQuestion();H.cur.graceUntil=Date.now()+3600000;
+  broadcast();renderHost();
+}
+function hostResume(){
+  H.hostPaused=false;resumeQuestion();broadcast();renderHost();
+}
+function restartRound(){
+  if(!H||!H.players.length)return;
+  clearDice();clearInterval(H.timer);H.hostPaused=false;H.secondUsed=false;H.phase='lobby';H.cur=null;
+  H.players.forEach(p=>{p.score=0;p.streak=0;p.correct=0;p.help50=true;p.helpTime=true;p.wager=0;p.wagerSet=false;});
+  H.cur=null;startDraw();
+}
+function kickPlayer(name){
+  const i=H.players.findIndex(p=>p.name===name&&!p.online);
+  if(i<0)return;
+  /* لا طرد أثناء النرد أو السؤال الأخير أو الكشف، ولا طرد صاحب الدور
+     وسط سؤاله، حتى لا تُنسب النقاط للاعب آخر أو تنكسر الشاشة. */
+  if(H.phase==='draw'||H.phase==='dice'||H.phase==='final'||H.phase==='reveal')return;
+  if(H.phase==='question'&&i===H.turn)return;
+  H.players.splice(i,1);
+  if(H.turn>=H.players.length)H.turn=0;
+  else if(i<H.turn)H.turn--;
+  if(H.drawIdx>=H.players.length)H.drawIdx=0;
+  broadcast();renderHost();
+}
+function copyRoomLink(){
+  const link=location.origin+location.pathname+'?room='+H.code;
+  const done=()=>alert('تم نسخ رابط الغرفة:\n'+link);
+  if(navigator.share){navigator.share({title:'لعبة الألغاز والثقافة المرحة',text:'ادخل غرفة اللعبة '+H.code,url:link}).catch(()=>{});return;}
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(link).then(done).catch(()=>prompt('انسخ رابط الغرفة:',link));
+  else prompt('انسخ رابط الغرفة:',link);
+}
+function summaryHtml(st){
+  const ps=st.players;if(!ps.length)return '';
+  const acc=ps.map(p=>({p,v:p.answered?Math.round(100*p.correct/p.answered):0})).sort((a,b)=>b.v-a.v)[0];
+  const fast=ps.filter(p=>p.fastest!=null).sort((a,b)=>a.fastest-b.fastest)[0];
+  const streak=ps.slice().sort((a,b)=>(b.bestStreak||0)-(a.bestStreak||0))[0];
+  const card=(icon,title,name,detail)=>'<div class="ach">'+icon+'<b>'+title+'</b>'+esc(name)+'<br><span class="small">'+detail+'</span></div>';
+  return '<div class="src">'+ic('medal')+' بطاقات إنجاز الجولة<div class="achgrid">'
+    +card(ic('target'),'الأدق',acc.p.name,acc.v+'٪ إجابات صحيحة')
+    +(fast?card(ic('zap'),'الأسرع',fast.name,(fast.fastest/1000).toFixed(1)+' ثانية'):'')
+    +card(ic('flame'),'أطول سلسلة',streak.name,(streak.bestStreak||0)+' إجابات متتالية')
+    +'</div></div>';
+}
+function progressHtml(st){
+  const total=st.total||25,done=Math.min(st.used.length,total);
+  return '<div class="progress"><div style="width:'+Math.round(100*done/total)+'%"></div></div>'
+    +'<div class="small" style="text-align:center">تقدم الجولة: '+done+' من '+total+' مربعاً</div>';
+}
+function rankHtml(st){
+  const sorted=st.players.slice().sort((a,b)=>b.score-a.score);
+  return '<div class="rank">'+sorted.map((p,i)=>'<span>'+(i+1)+'. '+esc(p.name)+' • '+p.score+'</span>').join('')+'</div>';
+}
+let tickIv=null, clockOffset=0;
+function tickTimer(st){
+  clearInterval(tickIv);
+  const upd=()=>{
+    const rc=$('roundTmr');
+    if(rc&&st.roundEndsAt){
+      const left=Math.max(0,st.roundEndsAt-clockOffset-Date.now());
+      const mm=Math.floor(left/60000),ss=Math.floor(left%60000/1000);
+      rc.innerHTML=ic('hourglass')+'وقت الجولة المتبقي: '+mm+':'+String(ss).padStart(2,'0')+(left<=60000&&left>0?' '+ic('alert')+' أقل من دقيقة!':'');
+      rc.classList.toggle('warn',left<=60000);
+    }
+    const el=$('tmr');
+    if(el&&st.cur&&(st.phase==='question'||st.phase==='final')){
+      if(st.cur.paused){el.innerHTML=ic('pause')+Math.ceil(st.cur.remain/1000);}
+      else{const s=Math.max(0,Math.ceil((st.cur.deadline-clockOffset-Date.now())/1000));
+        el.innerHTML=ic('timer')+s;if(s<=5&&s>0&&el.dataset.beeped!=String(s)){el.dataset.beeped=String(s);beep(1200,.05);}}
+    }
+    if(!rc&&!el)clearInterval(tickIv);
+  };
+  upd();tickIv=setInterval(upd,250);
+}
+
+/* ---------- PLAYER ---------- */
+let P=null;
+const JOIN_TIMEOUT=9000;      /* مهلة كل محاولة انضمام */
+const JOIN_MAX_TRIES=4;       /* المحاولة الأولى + 3 إعادات تلقائية */
+function joinStatus(msg,tryNo){
+  app.innerHTML='<div class="card">'+ic('signal')+' '+esc(msg)
+    +'<div class="small">المحاولة '+tryNo+' من '+JOIN_MAX_TRIES+' — خلِّ هذه الشاشة مفتوحة</div></div>';
+}
+function joinFailed(code,name){
+  if(P){P.dead=true;clearInterval(P.watch);clearTimeout(P.joinTimer);}
+  app.innerHTML='<div class="card">'+ic('alert')+' تعذّر الدخول إلى الغرفة '+esc(code)+'.'
+    +'<div class="small">تأكد أن شاشة التلفزيون مفتوحة على الغرفة نفسها، وأن الرمز صحيح، '
+    +'وأن جوالك متصل بالإنترنت. إن كنت على بيانات الجوال جرّب الواي فاي، أو العكس.</div>'
+    +'<button onclick="playerJoin(\''+esc(code)+'\',\''+esc(name)+'\')">'+ic('refresh')+'إعادة المحاولة</button>'
+    +'<button class="ghost" onclick="showHome()">رجوع</button></div>';
+}
+function playerJoin(code,name,isRetry,spectator){
+  if(typeof Peer==='undefined'){app.innerHTML='<div class="card">تعذّر تحميل مكوّن الاتصال. تحقق من الإنترنت ثم حدّث الصفحة.<br><button onclick="location.reload()">تحديث</button></div>';return;}
+  name=cleanName(name);
+  if(!spectator)try{localStorage.setItem('funquiz-player',JSON.stringify({code,name}));}catch(e){}
+  const prevState=isRetry&&P?P.state:null;
+  const tryNo=isRetry?(P?P.tryNo+1:2):1;
+  if(P){clearInterval(P.watch);clearTimeout(P.joinTimer);}
+  const peer=new Peer(undefined,PEER_OPTS);
+  const me={peer,conn:null,me:null,name,code,spectator:!!spectator,state:prevState,lastMsg:Date.now(),
+    retry:tryNo-1,tryNo,answeredSeq:-1,dead:false,joined:false,joinSent:0,reconnecting:false};
+  P=me;
+  const alive=()=>P===me&&!me.dead;
+  if(!me.state)joinStatus('جاري الاتصال بخادم الربط...',tryNo);
+  /* مهلة انضمام: إن لم يصل تأكيد المضيف خلال المهلة نعيد المحاولة
+     تلقائياً باتصال جديد، وبعد استنفاد المحاولات نعرض خطأ عربياً
+     مع زر إعادة محاولة بدل التعليق على «جاري الاتصال». */
+  clearTimeout(me.joinTimer);
+  me.joinTimer=setTimeout(()=>{
+    if(!alive()||me.joined)return;
+    if(tryNo<JOIN_MAX_TRIES){try{peer.destroy();}catch(e){}playerJoin(code,name,true,spectator);}
+    else joinFailed(code,name);
+  },JOIN_TIMEOUT);
+  const sendJoin=()=>{
+    if(!alive()||me.joined||!me.conn)return;
+    me.joinSent++;
+    try{me.conn.send({t:'join',name,spectator:!!me.spectator});}catch(e){}
+    if(!me.state)joinStatus('وصلنا إلى الغرفة، بانتظار تأكيد المضيف...',tryNo);
+    /* إعادة إرسال الانضمام إن لم يصل تأكيد: رسالة قد تضيع على Safari */
+    if(me.joinSent<4)setTimeout(()=>{if(alive()&&!me.joined)sendJoin();},2500);
+  };
+  peer.on('open',()=>{
+    if(!alive())return;
+    if(!me.state)joinStatus('جاري الاتصال بالغرفة '+code+'...',tryNo);
+    /* serialization json ضرورية لتوافق Safari على الآيفون */
+    const conn=peer.connect('funquiz-'+code,{reliable:true,serialization:'json'});
+    me.conn=conn;
+    if(conn.open)sendJoin();else conn.on('open',sendJoin);
+    conn.on('data',d=>{
+      if(!alive())return;
+      me.lastMsg=Date.now();
+      if(d.t==='hello'){if(!me.joined)sendJoin();return;}
+      if(d.t==='draw'){
+        /* تحديث اسم النرد فقط دون إعادة رسم الشاشة: لا وميض */
+        if(me.state){me.state.phase=d.phase;me.state.drawIdx=d.drawIdx;
+          const el=document.getElementById('drawName');
+          const p=me.state.players[d.drawIdx];
+          if(el&&p){el.textContent=p.name;el.classList.remove('tick');void el.offsetWidth;el.classList.add('tick');}
+          else renderPlayer();
+        }
+        return;
+      }
+      if(d.t==='reaction'){floatEmoji(d.emoji,d.name);return;}
+      if(d.t==='ping'){clockOffset=d.now-Date.now();try{conn.send({t:'pong',t0:d.now});}catch(e){}return;}
+      if(d.t==='joined'){me.me=d.id;me.name=d.name;me.joined=true;clearTimeout(me.joinTimer);}
+      if(d.t==='err'){me.dead=true;clearTimeout(me.joinTimer);app.innerHTML='<div class="card">'+esc(d.msg)+'<br><button onclick="showHome()">رجوع</button></div>';}
+      if(d.t==='state'){clockOffset=d.hostNow-Date.now();
+        /* إن أُعيد الاتصال ولم تكن إجابتنا وصلت المضيف، اسمح بإعادة إرسالها
+           بدل أن يعلق اللاعب ممنوعاً من الإجابة على سؤال لم يُحتسب. */
+        if(d.cur&&(d.phase==='question'||d.phase==='final')&&me.answeredSeq===d.cur.seq&&!(d.cur.answered||[]).includes(me.name))me.answeredSeq=-1;
+        me.state=d;me.joined=true;clearTimeout(me.joinTimer);renderPlayer();}
+    });
+    conn.on('close',()=>{if(alive()&&me.joined)scheduleReconnect();});
+    conn.on('error',()=>{if(alive()&&me.joined)scheduleReconnect();});
+  });
+  peer.on('disconnected',()=>{if(!alive())return;try{peer.reconnect();}catch(e){if(me.joined)scheduleReconnect();}});
+  peer.on('error',e=>{
+    if(!alive())return;
+    if(me.joined){scheduleReconnect();return;}
+    /* قبل الانضمام: مهلة المحاولة تتكفل بإعادة المحاولة،
+       إلا إذا كان الرمز خطأ فلا فائدة من التكرار الطويل */
+    if(e.type==='peer-unavailable'&&tryNo>=JOIN_MAX_TRIES){clearTimeout(me.joinTimer);joinFailed(code,name);}
+  });
+  clearInterval(me.watch);
+  me.watch=setInterval(()=>{
+    if(!alive())return;
+    if(me.joined&&Date.now()-me.lastMsg>14000)scheduleReconnect();
+  },3000);
+}
+function scheduleReconnect(){
+  if(!P||P.dead||P.reconnecting)return;
+  P.reconnecting=true;
+  const delay=Math.min(8000,1000*Math.pow(2,Math.min(3,P.retry||0)));
+  if(P.state)renderPlayer(true);
+  setTimeout(()=>{
+    if(!P||P.dead)return;
+    const {code,name,state,spectator}=P;
+    try{P.peer.destroy();}catch(e){}
+    playerJoin(code,name,true,spectator);
+    if(P){P.state=state;P.tryNo=1;P.retry=0;}
+  },delay);
+}
+function sendPick(ci,li,token){if(P&&P.conn){beep(700,.08);P.conn.send({t:'pick',ci,li,token});}}
+function sendAnswer(i,seq){
+  if(!P||!P.conn||P.answeredSeq===seq)return;
+  P.answeredSeq=seq;beep(700,.1);
+  document.querySelectorAll('.opt').forEach(b=>b.disabled=true);
+  P.conn.send({t:'answer',idx:i,seq});
+}
+function sendHelp(kind){if(P&&P.conn&&P.state&&P.state.cur)P.conn.send({t:'help',kind,seq:P.state.cur.seq});}
+function sendReact(e){if(P&&P.conn){floatEmoji(e,P.name);P.conn.send({t:'react',emoji:e});}}
+function reactBar(){return '<div class="reactbar">'+['👏','❤️','😂','🔥','🎉','😮'].map(e=>'<button class="ghost" onclick="sendReact(\''+e+'\')">'+e+'</button>').join('')+'</div>';}
+function sendWager(){
+  const v=Math.max(0,Math.floor(+($('wager').value)||0));
+  if(P&&P.conn){P.conn.send({t:'wager',amount:v});beep(990,.12);
+    app.innerHTML='<div class="card">'+ic('check','ok')+' تم إرسال رهانك: '+v+' نقطة<br><span class="small">بانتظار بدء السؤال الأخير...</span></div>';}
+}
+function renderPlayer(reconnecting){
+  const st=P.state;if(!st)return;
+  const meIdx=st.players.findIndex(p=>p.name===P.name);
+  const me=st.players[meIdx];
+  const myTurn=!P.spectator&&meIdx===st.turn;
+  let h=reconnecting?'<div class="src">'+ic('signal')+' انقطع الاتصال، جارٍ إعادة الاتصال تلقائياً...</div>':'';
+  h+=roundClockHtml(st);
+  if(st.phase!=='end')P.celebrated=false;
+  if(st.phase==='lobby'){
+    h+='<div class="controls"><button class="ghost" onclick="goBack()">'+ic('undo')+'رجوع</button></div>'
+      +'<div class="card"><h2>'+(P.spectator?ic('tv')+' شاشة التلفزيون':'أهلاً '+esc(me?me.name:P.name))+'</h2><div>'+(P.spectator?'تعرض الغرفة ':'أنت في الغرفة ')+esc(st.code)+(st.mode==='teams'?' • '+(me&&me.team===0?'<span class="dot t0"></span>الفريق الأول':'<span class="dot t1"></span>الفريق الثاني'):'')+'</div>'+playersHtml(st)+'<div class="small">بانتظار رئيس الجلسة لرمي النرد... الإجابة الصحيحة تمنح سؤالاً ثانياً واحداً فقط، ثم النرد يختار اللاعب التالي</div></div>';
+  }else if(st.phase==='draw'||st.phase==='dice'){
+    h+='<div class="draw"><span class="dicewrap">'+ic('dice','lg')+'</span><br>'+(st.phase==='draw'?'النرد يختار من يبدأ...':'النرد يختار اللاعب التالي...')+'<br><span id="drawName">'+esc((st.players[st.drawIdx||0]||st.players[0]||{name:''}).name)+'</span></div>'
+      +'<div class="small" style="text-align:center">الإجابة الصحيحة تمنح سؤالاً ثانياً واحداً فقط، ثم النرد يختار اللاعب التالي</div>'+playersHtml(st);
+  }else if(st.phase==='board'){
+    h+='<div class="controls"><button class="ghost" onclick="goBack()">'+ic('undo')+'رجوع</button></div>'
+      +'<div class="turnbanner">'+(myTurn?ic('target')+'دورك! اختر مربعاً':'الدور على '+esc(st.players[st.turn].name))+(st.secondUsed?' '+ic('star')+' السؤال الثاني والأخير':'')+'</div>'
+      +playersHtml(st)+boardHtml(st,myTurn);
+  }else if(st.phase==='wager'&&P.spectator){
+    h+='<div class="card"><h2>'+ic('flag')+' جولة الرهان</h2><div class="small">اللاعبون يراهنون الآن من جوالاتهم...</div></div>'+playersHtml(st);
+  }else if(st.phase==='wager'){
+    const max=me?Math.max(0,me.score):0;
+    const prevWager=document.getElementById('wager')?document.getElementById('wager').value:'0';
+    h+='<div class="card"><h2>'+ic('flag')+' جولة الرهان</h2>نقاطك: '+(me?me.score:0)+'<br>كم تراهن على السؤال الأخير؟ الصحيح يكسب رهانه والخاطئ يخسره.<br>'
+      +'<input id="wager" type="number" min="0" max="'+max+'" value="'+esc(prevWager)+'" inputmode="numeric"><br>'
+      +'<button onclick="sendWager()">إرسال الرهان</button></div>'+playersHtml(st);
+  }else if(st.phase==='question'||st.phase==='final'||st.phase==='reveal'){
+    const c=st.cur;
+    const canAnswer=!P.spectator&&(st.phase==='final'||(myTurn&&st.phase==='question'))&&!c.paused&&P.answeredSeq!==c.seq;
+    h+=playersHtml(st)+'<div class="timer" id="tmr"></div>'
+      +'<div class="turnbanner">'+(c.final?(P.spectator?ic('flag')+'السؤال الأخير — الجميع يجيب!':ic('flag')+'السؤال الأخير — أجب أنت أيضاً!'):(myTurn?ic('target')+'دورك!':'الدور على '+esc(st.players[st.turn].name)))+'</div>'
+      +'<div style="text-align:center;font-size:22px">'+CATS[(st.cats||[0,1,2,3,4])[c.ci]]+' • '+c.pts+' نقطة'+surpriseLabel(c)+'</div>'
+      +(c.paused?'<div class="src">'+ic('pause')+' توقّف المؤقت لانقطاع الاتصال...</div>':'')
+      +'<div class="q qc'+c.ci+'">'+esc(c.q)+'</div><div class="opts">'
+      +c.opts.map((o,i)=>{
+          let cls='opt';if(c.hidden.includes(i))cls+=' hidden';
+          if(st.phase==='reveal'){if(i===c.correct)cls+=' correct';else if(i===c.picked)cls+=' wrong';}
+          return '<button class="'+cls+'" '+(canAnswer?'onclick="sendAnswer('+i+','+c.seq+')"':'disabled')+'>'+esc(o)+'</button>';}).join('')+'</div>';
+    if(myTurn&&st.phase==='question'&&me){
+      h+='<div style="text-align:center;margin-top:14px">'
+        +'<button class="ghost" '+(me.help50?'':'disabled')+' onclick="sendHelp(\'50\')">'+ic('scissors')+'حذف إجابتين</button>'
+        +'<button class="ghost" '+(me.helpTime?'':'disabled')+' onclick="sendHelp(\'time\')">'+ic('timer')+'+15 ثانية</button></div>';
+    }
+    if(st.phase==='question'&&!myTurn)h+='<div style="text-align:center" class="small">'+esc(st.players[st.turn].name)+' يجيب الآن...</div>';
+    if(st.phase==='final'&&P.answeredSeq===c.seq)h+='<div style="text-align:center" class="small">'+ic('check','ok')+' وصلت إجابتك، بانتظار البقية...</div>';
+    if(st.phase==='reveal')h+=revealHtml(st);
+  }else if(st.phase==='end'){
+    const sorted=[...st.players].sort((a,b)=>b.score-a.score);
+    h+=winnerHtml(st)+'<div class="card"><h2>'+ic('trophy')+' النتيجة النهائية</h2>';
+    if(!P.celebrated){P.celebrated=true;setTimeout(()=>{confetti(100);fanfare();},60);}
+    if(st.mode==='teams')h+='<div class="podium">'+(teamScore(st,0)===teamScore(st,1)?ic('users')+' تعادل الفريقين!':(teamScore(st,0)>teamScore(st,1)?'<span class="dot t0"></span>فاز الفريق الأول!':'<span class="dot t1"></span>فاز الفريق الثاني!'))+'</div>';
+    h+='<div class="podium">'+sorted.map((p,i)=>medalHtml(i)+esc(p.name)+' — '+p.score).join('<br>')+'</div>'
+      +summaryHtml(st)+'<button class="ghost" onclick="goBack()">'+ic('undo')+'رجوع للرئيسية</button></div>';
+  }
+  h+=reactBar();
+  app.innerHTML=h;tickTimer(st);
+}
+
+/* ---------- HOME ---------- */
+function showHome(){
+  if(P){P.dead=true;clearInterval(P.watch);clearTimeout(P.joinTimer);try{P.peer.destroy();}catch(e){}P=null;}
+  const room=new URLSearchParams(location.search).get('room')||'';
+  let savedHost=null,savedPlayer=null;
+  try{savedHost=JSON.parse(localStorage.getItem('funquiz-host')||'null');}catch(e){}
+  try{savedPlayer=JSON.parse(localStorage.getItem('funquiz-player')||'null');}catch(e){}
+  app.innerHTML='<div class="card"><h2>'+ic('tv')+' شاشة التلفزيون (المضيف)</h2>'
+    +'<button onclick="hostCreate()">إنشاء غرفة جديدة</button>'
+    +'<br><button class="ghost" onclick="castToTV()">'+ic('tv')+'ابث على التلفزيون عبر الواي فاي</button>'
+    +'<div class="small">أنشئ الغرفة أولاً ثم ابثها، أو ابث الآن وافتح اللعبة على التلفزيون وأنشئ الغرفة منه.</div>'
+    +(savedHost&&savedHost.code?'<br><button class="ghost" onclick="restoreHost()">'+ic('undo')+'استعادة الغرفة '+esc(savedHost.code)+'</button>':'')
+    +'</div>'
+    +'<div class="card"><h2>'+ic('smartphone')+' دخول لاعب من الجوال</h2>'
+    +'<input id="pname" placeholder="اسمك" maxlength="20" value="'+esc(savedPlayer&&!room?savedPlayer.name:'')+'"><br>'
+    +'<input id="pcode" placeholder="رمز الغرفة" inputmode="numeric" maxlength="4" value="'+esc(room||(savedPlayer?savedPlayer.code:''))+'"><br>'
+    +'<button onclick="joinFromForm()">دخول اللعبة</button></div>'
+    +'<div class="card small">طريقة اللعب: افتح اللعبة على التلفزيون وأنشئ غرفة، ثم يدخل اللاعبون من جوالاتهم بنفس الرابط ورمز الغرفة (حتى 8 لاعبين، فردي أو فرق). النرد يختار من يبدأ، وصاحب الدور يختار المربع ويجيب من جواله فإن أجاب صح أُعطي سؤالاً ثانياً واحداً فقط، وبعده يعود رئيس الجلسة إلى النرد لاختيار لاعب مهما كانت نتيجة السؤال الثاني؛ وإن أخطأ أو انتهى وقته عاد رئيس الجلسة للنرد مباشرة دون فرصة إضافية للبقية. فيه مربعات مفاجأة (ذهبي وسرعة وتبديل وهدية)، وتفاعلات حية، ووضع تحدي العائلة، ووسيلتا مساعدة ومكافأة سرعة وجولة رهان أخيرة يجيب فيها الجميع، ولوحة سريعة 3×3 ومستويات صعوبة. أزرار 1-4 من لوحة المفاتيح تختار الإجابة. إذا انقطع جوالك ورجعت بنفس الاسم والرمز تكمل بنقاطك.</div>'
+    +'<div class="small" style="text-align:center">النسخة '+VERSION+' • 175 سؤالاً مرحاً</div>';
+}
+function restoreHost(){
+  try{const s=JSON.parse(localStorage.getItem('funquiz-host')||'null');if(s)hostCreate(s);}catch(e){}
+}
+function joinFromForm(){
+  const name=cleanName($('pname').value),code=$('pcode').value.trim();
+  if(!name||code.length!==4){alert('أدخل اسمك ورمز الغرفة المكوّن من 4 أرقام');return;}
+  playerJoin(code,name);
+}
+if('serviceWorker' in navigator&&location.protocol==='https:'){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+/* وضع شاشة التلفزيون: يفتح من زر البث أو رابط display=tv.
+   مع رمز غرفة يعرض الغرفة كمُشاهد فقط، وبدونه يعرض شاشة إنشاء
+   الغرفة على التلفزيون نفسه. ملء الشاشة يُطلب فوراً وإن رفضه
+   المتصفح بلا لمسة يُطلب مع أول نقرة. */
+(function(){
+  const q=new URLSearchParams(location.search);
+  if(q.get('display')!=='tv'){showHome();return;}
+  const tryFS=()=>{try{const r=document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();if(r&&r.catch)r.catch(()=>{});}catch(e){}};
+  tryFS();
+  document.addEventListener('click',tryFS,{once:true});
+  keepAwake();
+  const room=(q.get('room')||'').trim();
+  if(/^\d{4}$/.test(room)){
+    app.innerHTML='<div class="card">'+ic('tv')+' جاري فتح شاشة التلفزيون للغرفة '+esc(room)+'...</div>';
+    playerJoin(room,'شاشة التلفزيون',false,true);
+  }else showHome();
+})();
+</script>
+</body>
+</html>
